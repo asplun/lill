@@ -1,7 +1,8 @@
 {
   "name": "@lill/frontend",
-  "version": "1.4.0",
+  "version": "1.0.0",
   "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",

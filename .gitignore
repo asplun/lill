@@ -1,65 +1,28 @@
-# Dependencies
+# Dependencies / caches
 node_modules/
-
-# Build output
-dist/
 .astro/
+target/
+*.bun-build
 
-# Database & uploads (sensitive)
+# Frontend build output
+dist/
+
+# Runtime data (SQLite, uploads, published HTML, logs, pid files)
 /data/
-backend/data/*.db
-backend/data/*.db-*
-backend/uploads/*
-!backend/uploads/.gitkeep
+*.db
+*.db-*
+*.log
+.env
 
-# Backup files
+# Backups / editors / OS
 *.bak
 *.bak.*
-backend/server.js.bak*
-
-# Environment & logs
-.env
-backend/.env
-backend/data/jwt-secret.txt
-*.log
-npm-debug.log*
-pnpm-debug.log*
-
-# OS files
 .DS_Store
 Thumbs.db
-
-# IDE
 .vscode/
 .idea/
 *.swp
 *.swo
-
-# Temp
 tmp/
 temp/
-
-# Legacy / backup dirs
-frontend/.backup/
-frontend/dist.old.*/
-frontend/themes/_legacy-default/
-frontend/themes/trim3/
-frontend/themes/solbrin/
-scripts/*-solbrin.*
-
-# 第三方插件单独安装，不入库
-backend/plugins/trim3-core/
-backend/plugins/qqmusic-cookie/
-backend/plugins/dogyun-url-auth/
-
-# Staging dirs
-*.staging-*
-
-# Managed worktree scratch
-.worktrees/
-
-# Local artifacts
-.backup/
-Solbrin.zip
-reports/
-agent-workflow/
+__pycache__/

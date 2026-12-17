@@ -494,3 +494,20 @@ body.layout-full .sidebar { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .lill-spinner, .spinner { animation: none; }
 }
+
+/* 说说 / 前台发布 */
+.moments-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:18px; }
+.moments-lead { margin:6px 0 0; color:var(--text-light, #64748b); font-size:13px; }
+.moments-count { color:var(--text-light, #64748b); font-size:13px; white-space:nowrap; }
+.moments-feed { display:flex; flex-direction:column; gap:16px; }
+.moment-card { background:var(--card, #fff); border:1px solid var(--border, #e2e8f0); border-radius:16px; padding:20px 22px; }
+.moment-head { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:10px; font-size:13px; color:var(--text-light, #64748b); }
+.moment-head strong { font-size:15px; color:var(--text, #0f172a); }
+.moment-location, .moment-mood { background:var(--soft, #f1f5f9); border-radius:999px; padding:2px 9px; }
+.moment-body { font-size:15px; line-height:1.8; color:var(--text, #0f172a); word-break:break-word; }
+.moment-images { display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:8px; margin-top:12px; }
+.moment-images img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:10px; display:block; }
+.moment-foot { display:flex; align-items:center; gap:14px; margin-top:14px; padding-top:12px; border-top:1px solid var(--border, #e2e8f0); font-size:13px; color:var(--text-light, #64748b); }
+.moment-like, .moment-delete { border:1px solid var(--border, #e2e8f0); background:transparent; color:inherit; border-radius:999px; padding:5px 12px; cursor:pointer; font-size:13px; }
+.moment-like.liked { color:#e11d48; border-color:#fecdd3; }
+.moment-delete { color:#dc2626; margin-left:auto; }

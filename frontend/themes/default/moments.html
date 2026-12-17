@@ -1,0 +1,40 @@
+{include header}
+<main class="main-content" id="main-content" tabindex="-1">
+  <div class="moments-heading">
+    <div>
+      <h1 class="page-heading">说说</h1>
+      <p class="moments-lead">记录此刻的片段与想法。登录后可通过右下角按钮直接发布。</p>
+    </div>
+    <span class="moments-count">共 {$pagination.total} 条</span>
+  </div>
+  {if $moments}
+  <div class="moments-feed" id="moments-feed">
+    {loop $moments as $m}
+    <article class="moment-card" data-moment-id="{$m.id}" data-author-id="{$m.author_id}">
+      <header class="moment-head">
+        <strong>{$m.author}</strong>
+        <time>{$m.created_at|date:'Y-m-d H:i'}</time>
+        {if $m.location}<span class="moment-location">{$m.location}</span>{/if}
+        {if $m.mood}<span class="moment-mood">{$m.mood}</span>{/if}
+      </header>
+      <div class="moment-body">{$m.content|nl2br}</div>
+      {if $m.images && $m.images.length}
+      <div class="moment-images">
+        {loop $m.images as $img}<a href="{$img}" target="_blank" rel="noopener"><img src="{$img}" alt="" loading="lazy"></a>{/loop}
+      </div>
+      {/if}
+      <footer class="moment-foot">
+        <button type="button" class="moment-like" data-moment-like="{$m.id}" aria-label="点赞">♥ <span>{$m.likes}</span></button>
+        <span class="moment-comments-count">{$m.comment_count} 条评论</span>
+        <button type="button" class="moment-delete" data-moment-delete="{$m.id}" hidden>删除</button>
+      </footer>
+    </article>
+    {/loop}
+  </div>
+  {include pagination}
+  {else}
+  <div class="empty"><p>还没有说说，发布第一条吧。</p></div>
+  {/if}
+</main>
+{include sidebar}
+{include footer}

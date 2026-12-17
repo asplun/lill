@@ -35,6 +35,38 @@ const TITLES = { dashboard: '控制台', posts: '文章', pages: '页面', categ
 // 统一 API 层：由 /api.js 提供的 window.lillAPI（前台后台共用）
 const api = (path, opts = {}) => window.lillAPI.request(path, opts);
 
+function readFileBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ''));
+    reader.onerror = () => reject(new Error('读取文件失败'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function syncSelection(set, checkSelector, toggleAllOnchange) {
+  const checks = [...document.querySelectorAll(checkSelector)];
+  checks.forEach(el => { el.checked = set.has(el.value); });
+  const count = checks.filter(el => el.checked).length;
+  document.querySelectorAll('input[onchange="' + toggleAllOnchange + '"]').forEach(el => {
+    el.checked = checks.length > 0 && count === checks.length;
+    el.indeterminate = count > 0 && count < checks.length;
+  });
+  return checks;
+}
+
+function selectionActions(set, checkSelector, toggleAllOnchange, update) {
+  return {
+    toggle(id, checked) { if (checked) set.add(id); else set.delete(id); update(); },
+    toggleAll(checked) {
+      if (checked) document.querySelectorAll(checkSelector).forEach(el => set.add(el.value));
+      else set.clear();
+      update();
+    },
+    clear() { set.clear(); update(); },
+  };
+}
+
 function toast(msg, type = 'success') {
   const el = document.createElement('div');
   el.className = 'toast toast-' + type;
@@ -208,16 +240,13 @@ async function renderWidgets() {
 function updateWidgetBatchBar() {
   const bar = document.getElementById('widget-selection');
   if (!bar) return;
+  syncSelection(selectedWidgets, '.widget-checkbox', 'toggleAllWidgets(this.checked)');
   bar.innerHTML = selectedWidgets.size ? '<div class="batch-bar" role="group" aria-label="批量操作"><span aria-live="polite">已选 ' + selectedWidgets.size + ' 项</span><button class="btn btn-sm btn-outline" onclick="batchWidgets(\'enable\')">启用</button><button class="btn btn-sm btn-outline" onclick="batchWidgets(\'disable\')">停用</button><button class="btn btn-sm btn-danger" onclick="batchWidgets(\'delete\')">删除</button><button class="btn btn-sm btn-outline" onclick="clearWidgetSelection()">取消</button></div>' : '';
 }
-window.toggleWidgetCheck = (id, checked) => { if (checked) selectedWidgets.add(id); else selectedWidgets.delete(id); updateWidgetBatchBar(); };
-window.toggleAllWidgets = checked => {
-  if (checked) document.querySelectorAll('.widget-checkbox').forEach(el => selectedWidgets.add(el.value));
-  else selectedWidgets.clear();
-  document.querySelectorAll('.widget-checkbox').forEach(el => { el.checked = selectedWidgets.has(el.value); });
-  updateWidgetBatchBar();
-};
-window.clearWidgetSelection = () => { selectedWidgets.clear(); document.querySelectorAll('.widget-checkbox, #content thead input[type="checkbox"]').forEach(el => { el.checked = false; }); updateWidgetBatchBar(); };
+const widgetSelection = selectionActions(selectedWidgets, '.widget-checkbox', 'toggleAllWidgets(this.checked)', updateWidgetBatchBar);
+window.toggleWidgetCheck = widgetSelection.toggle;
+window.toggleAllWidgets = widgetSelection.toggleAll;
+window.clearWidgetSelection = widgetSelection.clear;
 window.batchWidgets = async action => {
   if (!selectedWidgets.size) return;
   if (action === 'delete' && !confirm('确定删除选中的 ' + selectedWidgets.size + ' 个小工具？')) return;
@@ -351,7 +380,7 @@ async function renderDashboard() {
     : '<p class="panel-empty">暂无草稿，新的灵感随时可以开始。</p>';
   html += '<div class="panel-footer"><button class="text-button" onclick="navigate(\'posts\',\'draft\')">全部草稿 →</button></div></section></div></div>';
   html += '<details class="system-details"><summary>系统信息与关于 lill</summary><div class="card"><div class="info-grid">' +
-    '<div class="info-item"><span class="info-label">lill 博客系统</span><span class="info-value">v2.0.0</span></div>' +
+    '<div class="info-item"><span class="info-label">lill 博客系统</span><span class="info-value">v1.0.0</span></div>' +
     '<div class="info-item"><span class="info-label">Node.js / SQLite</span><span class="info-value">' + escape(sys.nodeVersion || '-') + ' / ' + escape(sys.dbVersion || '-') + '</span></div>' +
     '<div class="info-item"><span class="info-label">运行时间</span><span class="info-value">' + Math.floor((sys.uptime || 0) / 3600) + ' 小时</span></div>' +
     '<div class="info-item"><span class="info-label">平台</span><span class="info-value">' + escape(sys.platform || '-') + '</span></div></div>' +
@@ -486,12 +515,7 @@ window.mdPickMedia = async () => {
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) return toast('文件不能超过 10MB', 'error');
     try {
-      const base64 = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(',')[1]);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+      const base64 = await readFileBase64(file);
       await api('/admin/media/upload', { method: 'POST', body: { name: file.name, data: base64, mime: file.type || 'application/octet-stream' }, timeout: 120000 });
       toast('上传成功');
       load();
@@ -700,6 +724,27 @@ async function loadEditorExtensions(manifest, context = {}) {
   };
 }
 
+function editorFieldValue(field, current) {
+  return Object.hasOwn(current, field.key)
+    ? current[field.key]
+    : (field.default ?? (field.type === 'checkbox' ? false : field.type === 'number' ? 0 : field.type === 'select' ? field.options?.[0]?.value ?? '' : ''));
+}
+function editorFieldHTML(field, id, value) {
+  const description = field.description ? '<div class="hint theme-editor-description">' + escape(field.description) + '</div>' : '';
+  if (field.type === 'checkbox') {
+    return '<div class="theme-editor-field"><label class="check-line theme-editor-checkbox" for="' + escape(id) +
+      '"><input id="' + escape(id) + '" type="checkbox"' + (value === true ? ' checked' : '') + '><span>' + escape(field.label) + '</span></label>' + description + '</div>';
+  }
+  let control;
+  if (field.type === 'textarea') control = '<textarea id="' + escape(id) + '">' + escape(value) + '</textarea>';
+  else if (field.type === 'select') control = '<select id="' + escape(id) + '">' + (Array.isArray(field.options) ? field.options : []).map(option =>
+    '<option value="' + escape(option.value) + '"' + (String(option.value) === String(value) ? ' selected' : '') + '>' + escape(option.label) + '</option>').join('') + '</select>';
+  else {
+    const type = ['number', 'url'].includes(field.type) ? field.type : 'text';
+    control = '<input id="' + escape(id) + '" type="' + type + '"' + (type === 'number' ? ' step="any"' : '') + ' value="' + escape(value) + '">';
+  }
+  return '<div class="form-group theme-editor-field"><label for="' + escape(id) + '">' + escape(field.label) + '</label>' + control + description + '</div>';
+}
 function renderPluginEditorFields(manifest, values) {
   const entries = Array.isArray(manifest?.extensions) ? manifest.extensions : [];
   const saved = values && typeof values === 'object' && !Array.isArray(values) ? values : {};
@@ -715,24 +760,7 @@ function renderPluginEditorFields(manifest, values) {
     return [...groups].map(([group, groupFields]) => {
       const controls = groupFields.map(field => {
         const id = 'pe-plugin-field-' + entry.plugin + '-' + field.key;
-        const current = saved[entry.plugin] || {};
-        const value = Object.hasOwn(current, field.key)
-          ? current[field.key]
-          : (field.default ?? (field.type === 'checkbox' ? false : field.type === 'number' ? 0 : field.type === 'select' ? field.options?.[0]?.value ?? '' : ''));
-        const description = field.description ? '<div class="hint theme-editor-description">' + escape(field.description) + '</div>' : '';
-        if (field.type === 'checkbox') {
-          return '<div class="theme-editor-field"><label class="check-line theme-editor-checkbox" for="' + escape(id) +
-            '"><input id="' + escape(id) + '" type="checkbox"' + (value === true ? ' checked' : '') + '><span>' + escape(field.label) + '</span></label>' + description + '</div>';
-        }
-        let control;
-        if (field.type === 'textarea') control = '<textarea id="' + escape(id) + '">' + escape(value) + '</textarea>';
-        else if (field.type === 'select') control = '<select id="' + escape(id) + '">' + (field.options || []).map(option =>
-          '<option value="' + escape(option.value) + '"' + (String(option.value) === String(value) ? ' selected' : '') + '>' + escape(option.label) + '</option>').join('') + '</select>';
-        else {
-          const type = ['number', 'url'].includes(field.type) ? field.type : 'text';
-          control = '<input id="' + escape(id) + '" type="' + type + '"' + (type === 'number' ? ' step="any"' : '') + ' value="' + escape(value) + '">';
-        }
-        return '<div class="form-group theme-editor-field"><label for="' + escape(id) + '">' + escape(field.label) + '</label>' + control + description + '</div>';
+        return editorFieldHTML(field, id, editorFieldValue(field, saved[entry.plugin] || {}));
       }).join('');
       return '<section class="side-box theme-editor-group plugin-editor-group" aria-label="' + escape(group) + '">' +
         '<div class="side-box-title">' + escape(group) + '</div>' + controls + '</section>';
@@ -816,32 +844,7 @@ function renderThemeEditorFields(fields, values) {
   return [...groups].map(([group, groupFields]) => {
     const controls = groupFields.map(field => {
       const id = 'pe-theme-field-' + field.key;
-      const value = Object.hasOwn(saved, field.key)
-        ? saved[field.key]
-        : (field.default ?? (field.type === 'checkbox' ? false : field.type === 'number' ? 0 : field.type === 'select' ? field.options?.[0]?.value ?? '' : ''));
-      const description = field.description
-        ? '<div class="hint theme-editor-description">' + escape(field.description) + '</div>'
-        : '';
-      if (field.type === 'checkbox') {
-        return '<div class="theme-editor-field"><label class="check-line theme-editor-checkbox" for="' + escape(id) +
-          '"><input id="' + escape(id) + '" type="checkbox"' + (value === true ? ' checked' : '') + '><span>' +
-          escape(field.label) + '</span></label>' + description + '</div>';
-      }
-      let control;
-      if (field.type === 'textarea') {
-        control = '<textarea id="' + escape(id) + '">' + escape(value) + '</textarea>';
-      } else if (field.type === 'select') {
-        const options = (Array.isArray(field.options) ? field.options : []).map(option =>
-          '<option value="' + escape(option.value) + '"' + (String(option.value) === String(value) ? ' selected' : '') +
-          '>' + escape(option.label) + '</option>').join('');
-        control = '<select id="' + escape(id) + '">' + options + '</select>';
-      } else {
-        const type = ['number', 'url'].includes(field.type) ? field.type : 'text';
-        const step = type === 'number' ? ' step="any"' : '';
-        control = '<input id="' + escape(id) + '" type="' + type + '"' + step + ' value="' + escape(value) + '">';
-      }
-      return '<div class="form-group theme-editor-field"><label for="' + escape(id) + '">' + escape(field.label) +
-        '</label>' + control + description + '</div>';
+      return editorFieldHTML(field, id, editorFieldValue(field, saved));
     }).join('');
     if (!controls) return '';
     return '<section class="side-box theme-editor-group" aria-label="' + escape(group) + '"><div class="side-box-title">' +
@@ -1413,13 +1416,7 @@ window.resetPostFilters = () => {
 function updatePostSelection() {
   const bar = document.getElementById('post-selection');
   if (!bar) return;
-  const checks = [...document.querySelectorAll('.post-check')];
-  checks.forEach(el => { el.checked = selectedPosts.has(el.value); });
-  const count = checks.filter(el => el.checked).length;
-  document.querySelectorAll('input[onchange="toggleAllPosts(this.checked)"]').forEach(el => {
-    el.checked = checks.length > 0 && count === checks.length;
-    el.indeterminate = count > 0 && count < checks.length;
-  });
+  syncSelection(selectedPosts, '.post-check', 'toggleAllPosts(this.checked)');
   const publishAction = user?.role === 'contributor'
     ? ''
     : '<button class="btn btn-sm btn-outline" onclick="batchPosts(\'publish\')">批量发布</button>';
@@ -1434,17 +1431,10 @@ function updatePostSelection() {
       '<button class="btn btn-sm btn-outline" onclick="clearPostSelection()">取消选择</button></div>'
     : '';
 }
-window.togglePostCheck = (id, checked) => {
-  if (checked) selectedPosts.add(id);
-  else selectedPosts.delete(id);
-  updatePostSelection();
-};
-window.toggleAllPosts = (checked) => {
-  if (checked) document.querySelectorAll('.post-check').forEach(c => selectedPosts.add(c.value));
-  else selectedPosts.clear();
-  updatePostSelection();
-};
-window.clearPostSelection = () => { selectedPosts.clear(); updatePostSelection(); };
+const postSelection = selectionActions(selectedPosts, '.post-check', 'toggleAllPosts(this.checked)', updatePostSelection);
+window.togglePostCheck = postSelection.toggle;
+window.toggleAllPosts = postSelection.toggleAll;
+window.clearPostSelection = postSelection.clear;
 window.batchPosts = async (action) => {
   const view = activeView;
   const ids = selectedPosts.size
@@ -1516,29 +1506,16 @@ window.movePage = async (id, delta) => {
 function updatePageSelection() {
   const bar = document.getElementById('page-selection');
   if (!bar) return;
-  const checks = [...document.querySelectorAll('.page-check')];
-  checks.forEach(el => { el.checked = selectedPages.has(el.value); });
-  const count = checks.filter(el => el.checked).length;
-  document.querySelectorAll('input[onchange="toggleAllPages(this.checked)"]').forEach(el => {
-    el.checked = checks.length > 0 && count === checks.length;
-    el.indeterminate = count > 0 && count < checks.length;
-  });
+  syncSelection(selectedPages, '.page-check', 'toggleAllPages(this.checked)');
   const publishAction = user?.role === 'contributor' ? '' : '<button class="btn btn-sm btn-outline" onclick="batchPages(\'publish\')">批量发布</button>';
   bar.innerHTML = selectedPages.size
     ? '<div class="batch-bar" role="group" aria-label="批量操作"><span aria-live="polite">已选 ' + selectedPages.size + ' 个页面</span>' + publishAction + '<button class="btn btn-sm btn-outline" onclick="batchPages(\'draft\')">批量转草稿</button><button class="btn btn-sm btn-danger" onclick="batchPages(\'delete\')">批量删除</button><button class="btn btn-sm btn-outline" onclick="clearPageSelection()">取消选择</button></div>'
     : '';
 }
-window.togglePageCheck = (id, checked) => {
-  if (checked) selectedPages.add(id);
-  else selectedPages.delete(id);
-  updatePageSelection();
-};
-window.toggleAllPages = (checked) => {
-  if (checked) document.querySelectorAll('.page-check').forEach(c => selectedPages.add(c.value));
-  else selectedPages.clear();
-  updatePageSelection();
-};
-window.clearPageSelection = () => { selectedPages.clear(); updatePageSelection(); };
+const pageSelection = selectionActions(selectedPages, '.page-check', 'toggleAllPages(this.checked)', updatePageSelection);
+window.togglePageCheck = pageSelection.toggle;
+window.toggleAllPages = pageSelection.toggleAll;
+window.clearPageSelection = pageSelection.clear;
 window.batchPages = async (action) => {
   const view = activeView;
   const ids = selectedPages.size ? Array.from(selectedPages) : Array.from(document.querySelectorAll('.page-check:checked')).map(c => c.value);
@@ -1566,18 +1543,13 @@ async function renderLogs() {
 function updateLogSelection() {
   const bar = document.getElementById('log-selection');
   if (!bar) return;
-  const checks = [...document.querySelectorAll('.log-check')];
-  checks.forEach(el => { el.checked = selectedLogs.has(el.value); });
-  const count = checks.filter(el => el.checked).length;
-  document.querySelectorAll('input[onchange="toggleAllLogs(this.checked)"]').forEach(el => {
-    el.checked = checks.length > 0 && count === checks.length;
-    el.indeterminate = count > 0 && count < checks.length;
-  });
+  syncSelection(selectedLogs, '.log-check', 'toggleAllLogs(this.checked)');
   bar.innerHTML = selectedLogs.size ? '<div class="batch-bar" role="group" aria-label="批量操作"><span aria-live="polite">已选 ' + selectedLogs.size + ' 条</span><button class="btn btn-sm btn-danger" onclick="batchDeleteLogs()">删除选中</button><button class="btn btn-sm btn-outline" onclick="clearLogSelection()">取消选择</button></div>' : '';
 }
-window.toggleLogCheck = (id, checked) => { if (checked) selectedLogs.add(id); else selectedLogs.delete(id); updateLogSelection(); };
-window.toggleAllLogs = checked => { if (checked) document.querySelectorAll('.log-check').forEach(el => selectedLogs.add(el.value)); else selectedLogs.clear(); updateLogSelection(); };
-window.clearLogSelection = () => { selectedLogs.clear(); updateLogSelection(); };
+const logSelection = selectionActions(selectedLogs, '.log-check', 'toggleAllLogs(this.checked)', updateLogSelection);
+window.toggleLogCheck = logSelection.toggle;
+window.toggleAllLogs = logSelection.toggleAll;
+window.clearLogSelection = logSelection.clear;
 window.batchDeleteLogs = async () => {
   const view = activeView;
   const ids = [...selectedLogs];
@@ -1670,26 +1642,22 @@ window.importTypecho = async () => {
 function updateBackupSelection() {
   const bar = document.getElementById('backup-selection');
   if (!bar) return;
-  const checks = [...document.querySelectorAll('.backup-check')];
-  checks.forEach(el => { el.checked = selectedBackups.has(el.value); });
-  const count = checks.filter(el => el.checked).length;
-  document.querySelectorAll('input[onchange="toggleAllBackups(this.checked)"]').forEach(el => {
-    el.checked = checks.length > 0 && count === checks.length;
-    el.indeterminate = count > 0 && count < checks.length;
-  });
+  syncSelection(selectedBackups, '.backup-check', 'toggleAllBackups(this.checked)');
   bar.innerHTML = selectedBackups.size ? '<div class="batch-bar" role="group" aria-label="批量操作"><span aria-live="polite">已选 ' + selectedBackups.size + ' 项</span><button class="btn btn-sm btn-danger" onclick="batchDeleteBackups()">删除选中</button><button class="btn btn-sm btn-outline" onclick="clearBackupSelection()">取消选择</button></div>' : '';
 }
-window.toggleBackupCheck = (name, checked) => { if (checked) selectedBackups.add(name); else selectedBackups.delete(name); updateBackupSelection(); };
-window.toggleAllBackups = checked => { if (checked) document.querySelectorAll('.backup-check').forEach(el => selectedBackups.add(el.value)); else selectedBackups.clear(); updateBackupSelection(); };
-window.clearBackupSelection = () => { selectedBackups.clear(); updateBackupSelection(); };
+const backupSelection = selectionActions(selectedBackups, '.backup-check', 'toggleAllBackups(this.checked)', updateBackupSelection);
+window.toggleBackupCheck = backupSelection.toggle;
+window.toggleAllBackups = backupSelection.toggleAll;
+window.clearBackupSelection = backupSelection.clear;
 window.batchDeleteBackups = async () => {
   const view = activeView;
   const names = [...selectedBackups];
   if (!names.length) return toast('请先选择备份', 'error');
-  if (!confirm('确定删除选中的 ' + names.length + ' 个附件备份？')) return;
+  if (!confirm('确定删除选中的 ' + names.length + ' 个备份？')) return;
   try {
     const result = await api('/admin/backup', { method: 'DELETE', body: { names } });
-    toast(result.skipped.length ? '已删除 ' + result.updated + ' 个，跳过 ' + result.skipped.length + ' 个' : '已删除 ' + result.updated + ' 个备份');
+    const skipped = Array.isArray(result?.skipped) ? result.skipped : [];
+    toast(skipped.length ? '已删除 ' + result.updated + ' 个，跳过 ' + skipped.length + ' 个' : '已删除 ' + (result?.updated || 0) + ' 个备份');
     selectedBackups.clear();
     refreshView(view);
   } catch (e) { toast(e.message, 'error'); }
@@ -1782,28 +1750,15 @@ async function renderCategories() {
 function updateCatSelection() {
   const bar = document.getElementById('cat-selection');
   if (!bar) return;
-  const checks = [...document.querySelectorAll('.cat-check')];
-  checks.forEach(el => { el.checked = selectedCategories.has(el.value); });
-  const count = checks.filter(el => el.checked).length;
-  document.querySelectorAll('input[onchange="toggleAllCats(this.checked)"]').forEach(el => {
-    el.checked = checks.length > 0 && count === checks.length;
-    el.indeterminate = count > 0 && count < checks.length;
-  });
+  syncSelection(selectedCategories, '.cat-check', 'toggleAllCats(this.checked)');
   bar.innerHTML = selectedCategories.size
     ? '<div class="batch-bar" role="group" aria-label="批量操作"><span aria-live="polite">已选 ' + selectedCategories.size + ' 个分类</span><button class="btn btn-sm btn-danger" onclick="batchCats()">批量删除</button><button class="btn btn-sm btn-outline" onclick="clearCatSelection()">取消选择</button></div>'
     : '';
 }
-window.toggleCatCheck = (id, checked) => {
-  if (checked) selectedCategories.add(id);
-  else selectedCategories.delete(id);
-  updateCatSelection();
-};
-window.toggleAllCats = (checked) => {
-  if (checked) document.querySelectorAll('.cat-check').forEach(c => selectedCategories.add(c.value));
-  else selectedCategories.clear();
-  updateCatSelection();
-};
-window.clearCatSelection = () => { selectedCategories.clear(); updateCatSelection(); };
+const catSelection = selectionActions(selectedCategories, '.cat-check', 'toggleAllCats(this.checked)', updateCatSelection);
+window.toggleCatCheck = catSelection.toggle;
+window.toggleAllCats = catSelection.toggleAll;
+window.clearCatSelection = catSelection.clear;
 window.batchCats = async () => {
   const view = activeView;
   const ids = Array.from(selectedCategories);
@@ -1892,28 +1847,15 @@ async function renderTags() {
 function updateTagSelection() {
   const bar = document.getElementById('tag-selection');
   if (!bar) return;
-  const checks = [...document.querySelectorAll('.tag-check')];
-  checks.forEach(el => { el.checked = selectedTags.has(el.value); });
-  const count = checks.filter(el => el.checked).length;
-  document.querySelectorAll('input[onchange="toggleAllTags(this.checked)"]').forEach(el => {
-    el.checked = checks.length > 0 && count === checks.length;
-    el.indeterminate = count > 0 && count < checks.length;
-  });
+  syncSelection(selectedTags, '.tag-check', 'toggleAllTags(this.checked)');
   bar.innerHTML = selectedTags.size
     ? '<div class="batch-bar" role="group" aria-label="批量操作"><span aria-live="polite">已选 ' + selectedTags.size + ' 个标签</span><button class="btn btn-sm btn-danger" onclick="batchTags()">批量删除</button><button class="btn btn-sm btn-outline" onclick="clearTagSelection()">取消选择</button></div>'
     : '';
 }
-window.toggleTagCheck = (id, checked) => {
-  if (checked) selectedTags.add(id);
-  else selectedTags.delete(id);
-  updateTagSelection();
-};
-window.toggleAllTags = (checked) => {
-  if (checked) document.querySelectorAll('.tag-check').forEach(c => selectedTags.add(c.value));
-  else selectedTags.clear();
-  updateTagSelection();
-};
-window.clearTagSelection = () => { selectedTags.clear(); updateTagSelection(); };
+const tagSelection = selectionActions(selectedTags, '.tag-check', 'toggleAllTags(this.checked)', updateTagSelection);
+window.toggleTagCheck = tagSelection.toggle;
+window.toggleAllTags = tagSelection.toggleAll;
+window.clearTagSelection = tagSelection.clear;
 window.batchTags = async () => {
   const view = activeView;
   const ids = Array.from(selectedTags);
@@ -2026,13 +1968,7 @@ window.exportComments = async () => {
 function updateCommentSelection() {
   const bar = document.getElementById('comment-selection');
   if (!bar) return;
-  const checks = [...document.querySelectorAll('.cmt-check')];
-  checks.forEach(el => { el.checked = selectedComments.has(el.value); });
-  const count = checks.filter(el => el.checked).length;
-  document.querySelectorAll('input[onchange="toggleAllCmts(this.checked)"]').forEach(el => {
-    el.checked = checks.length > 0 && count === checks.length;
-    el.indeterminate = count > 0 && count < checks.length;
-  });
+  syncSelection(selectedComments, '.cmt-check', 'toggleAllCmts(this.checked)');
   bar.innerHTML = selectedComments.size ? '<div class="batch-bar" role="group" aria-label="批量操作"><span aria-live="polite">已选 ' + selectedComments.size + ' 项</span><button class="btn btn-sm btn-outline" onclick="batchCmtStatus(\'approved\')">批量通过</button><button class="btn btn-sm btn-outline" onclick="batchCmtStatus(\'spam\')">批量垃圾</button><button class="btn btn-sm btn-danger" onclick="batchCmtDelete()">批量删除</button><button class="btn btn-sm btn-outline" onclick="clearCmtSelection()">取消选择</button></div>' : '';
 }
 window.filterComments = (status, postId = commentPostId) => { commentStatus = ['', 'pending', 'approved', 'spam'].includes(status) ? status : ''; commentPostId = typeof postId === 'string' ? postId : ''; selectedComments.clear(); pageNum = 1; return render(); };
@@ -2040,13 +1976,10 @@ window.applyCommentFilters = () => { commentKeyword = document.getElementById('c
 window.resetCommentFilters = () => { commentKeyword = ''; commentStatus = ''; commentPostId = ''; pageNum = 1; selectedComments.clear(); return render(); };
 window.setCmt = async (id, status) => { const view = activeView; try { await api('/admin/comments/' + id + '/status', { method: 'PATCH', body: { status } }); toast('已更新'); refreshView(view); } catch (e) { toast(e.message, 'error'); } };
 window.delCmt = async (id) => { if (!confirm('确定删除？')) return; const view = activeView; try { await api('/admin/comments/' + id, { method: 'DELETE' }); toast('已删除'); refreshView(view); } catch (e) { toast(e.message, 'error'); } };
-window.toggleCmtCheck = (id, checked) => { if (checked) selectedComments.add(id); else selectedComments.delete(id); updateCommentSelection(); };
-window.toggleAllCmts = (checked) => { 
-  if (checked) { document.querySelectorAll('.cmt-check').forEach(el => selectedComments.add(el.value)); }
-  else { selectedComments.clear(); }
-  updateCommentSelection();
-};
-window.clearCmtSelection = () => { selectedComments.clear(); updateCommentSelection(); };
+const commentSelection = selectionActions(selectedComments, '.cmt-check', 'toggleAllCmts(this.checked)', updateCommentSelection);
+window.toggleCmtCheck = commentSelection.toggle;
+window.toggleAllCmts = commentSelection.toggleAll;
+window.clearCmtSelection = commentSelection.clear;
 window.batchCmtStatus = async (status) => {
   if (!selectedComments.size) return;
   const view = activeView;
@@ -2110,28 +2043,15 @@ window.resetMediaFilters = () => { mediaKeyword = ''; pageNum = 1; return render
 function updateMediaSelection() {
   const bar = document.getElementById('media-selection');
   if (!bar) return;
-  const checks = [...document.querySelectorAll('.media-check')];
-  checks.forEach(el => { el.checked = selectedMedia.has(el.value); });
-  const count = checks.filter(el => el.checked).length;
-  document.querySelectorAll('input[onchange="toggleAllMedia(this.checked)"]').forEach(el => {
-    el.checked = checks.length > 0 && count === checks.length;
-    el.indeterminate = count > 0 && count < checks.length;
-  });
+  syncSelection(selectedMedia, '.media-check', 'toggleAllMedia(this.checked)');
   bar.innerHTML = selectedMedia.size
     ? '<div class="batch-bar" role="group" aria-label="批量操作"><span aria-live="polite">已选 ' + selectedMedia.size + ' 个附件</span><input id="media-batch-alt" class="batch-input" placeholder="替代文本（alt）" aria-label="批量替代文本"><button class="btn btn-sm btn-outline" onclick="batchMediaAlt()">应用</button><button class="btn btn-sm btn-danger" onclick="batchMediaDelete()">批量删除</button><button class="btn btn-sm btn-outline" onclick="copyMediaLinks()">复制链接</button><button class="btn btn-sm btn-outline" onclick="clearMediaSelection()">取消选择</button></div>'
     : '';
 }
-window.toggleMediaCheck = (id, checked) => {
-  if (checked) selectedMedia.add(id);
-  else selectedMedia.delete(id);
-  updateMediaSelection();
-};
-window.toggleAllMedia = (checked) => {
-  if (checked) document.querySelectorAll('.media-check').forEach(c => selectedMedia.add(c.value));
-  else selectedMedia.clear();
-  updateMediaSelection();
-};
-window.clearMediaSelection = () => { selectedMedia.clear(); updateMediaSelection(); };
+const mediaSelection = selectionActions(selectedMedia, '.media-check', 'toggleAllMedia(this.checked)', updateMediaSelection);
+window.toggleMediaCheck = mediaSelection.toggle;
+window.toggleAllMedia = mediaSelection.toggleAll;
+window.clearMediaSelection = mediaSelection.clear;
 window.batchMediaDelete = async () => {
   const view = activeView;
   const ids = Array.from(selectedMedia);
@@ -2171,12 +2091,7 @@ async function handleMediaFile(ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
   if (file.size > 10 * 1024 * 1024) return toast('文件不能超过 10MB', 'error');
-  const base64 = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1]);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
+  const base64 = await readFileBase64(file);
   try {
     await api('/admin/media/upload', { method: 'POST', body: { name: file.name, data: base64, mime: file.type || 'application/octet-stream' }, timeout: 120000 });
     toast('上传成功');
@@ -2225,12 +2140,7 @@ async function replaceMediaFile(id, ev) {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
   if (file.size > 40 * 1024 * 1024) return toast('文件不能超过 40MB', 'error');
-  const base64 = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1]);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
+  const base64 = await readFileBase64(file);
   try {
     await api('/admin/media/' + encodeURIComponent(id) + '/replace', { method: 'POST', body: { name: file.name, data: base64 }, timeout: 120000 });
     toast('已替换，原链接保持不变');
@@ -2388,18 +2298,14 @@ window.closeThemeFileEditor = () => {
 function updateThemeSelection() {
   const bar = document.getElementById('theme-selection');
   if (!bar) return;
-  const checks = [...document.querySelectorAll('.theme-checkbox')];
-  checks.forEach(el => { el.checked = selectedThemes.has(el.value); });
+  syncSelection(selectedThemes, '.theme-checkbox', 'toggleAllThemes(this.checked)');
   bar.innerHTML = selectedThemes.size
     ? '<div class="batch-bar" role="group" aria-label="批量操作"><span aria-live="polite">已选 ' + selectedThemes.size + ' 个主题</span><button class="btn btn-sm btn-danger" onclick="batchDeleteThemes()">批量删除</button><button class="btn btn-sm btn-outline" onclick="clearThemeSelection()">取消选择</button></div>'
     : '';
 }
-window.toggleThemeCheck = (themeId, checked) => {
-  if (checked) selectedThemes.add(themeId);
-  else selectedThemes.delete(themeId);
-  updateThemeSelection();
-};
-window.clearThemeSelection = () => { selectedThemes.clear(); updateThemeSelection(); };
+const themeSelection = selectionActions(selectedThemes, '.theme-checkbox', 'toggleAllThemes(this.checked)', updateThemeSelection);
+window.toggleThemeCheck = themeSelection.toggle;
+window.clearThemeSelection = themeSelection.clear;
 window.deleteTheme = async (themeId, name) => {
   const view = activeView;
   if (!confirm('确定删除主题「' + (name || themeId) + '」？该操作不可撤销。')) return;
@@ -2434,12 +2340,7 @@ window.uploadTheme = async (input) => {
   if (file.size > 30 * 1024 * 1024) { toast('主题包不能超过 30MB', 'error'); input.value = ''; return; }
   if (msg) msg.textContent = '正在上传并解压…';
   try {
-    const data = await new Promise((resolve, reject) => {
-      const fr = new FileReader();
-      fr.onload = () => resolve(String(fr.result).replace(/^data:[^,]*,/, ''));
-      fr.onerror = () => reject(new Error('读取文件失败'));
-      fr.readAsDataURL(file);
-    });
+    const data = await readFileBase64(file);
     const r = await api('/admin/themes/install', { method: 'POST', body: { name: file.name, data } });
     toast('主题「' + (r.name || r.themeId) + '」安装成功');
     refreshView(view);
@@ -2651,28 +2552,15 @@ window.delUser = async (id) => { if (!confirm('确定删除该用户？')) retur
 function updateUserSelection() {
   const bar = document.getElementById('user-selection');
   if (!bar) return;
-  const checks = [...document.querySelectorAll('.user-check')];
-  checks.forEach(el => { el.checked = selectedUsers.has(el.value); });
-  const count = checks.filter(el => el.checked).length;
-  document.querySelectorAll('input[onchange="toggleAllUsers(this.checked)"]').forEach(el => {
-    el.checked = checks.length > 0 && count === checks.length;
-    el.indeterminate = count > 0 && count < checks.length;
-  });
+  syncSelection(selectedUsers, '.user-check', 'toggleAllUsers(this.checked)');
   bar.innerHTML = selectedUsers.size
     ? '<div class="batch-bar" role="group" aria-label="批量操作"><span aria-live="polite">已选 ' + selectedUsers.size + ' 个用户</span><button class="btn btn-sm btn-outline" onclick="batchUsers(\'activate\')">批量启用</button><button class="btn btn-sm btn-outline" onclick="batchUsers(\'ban\')">批量禁用</button><button class="btn btn-sm btn-danger" onclick="batchUsers(\'delete\')">批量删除</button><button class="btn btn-sm btn-outline" onclick="clearUserSelection()">取消选择</button></div>'
     : '';
 }
-window.toggleUserCheck = (id, checked) => {
-  if (checked) selectedUsers.add(id);
-  else selectedUsers.delete(id);
-  updateUserSelection();
-};
-window.toggleAllUsers = (checked) => {
-  if (checked) document.querySelectorAll('.user-check').forEach(c => selectedUsers.add(c.value));
-  else selectedUsers.clear();
-  updateUserSelection();
-};
-window.clearUserSelection = () => { selectedUsers.clear(); updateUserSelection(); };
+const userSelection = selectionActions(selectedUsers, '.user-check', 'toggleAllUsers(this.checked)', updateUserSelection);
+window.toggleUserCheck = userSelection.toggle;
+window.toggleAllUsers = userSelection.toggleAll;
+window.clearUserSelection = userSelection.clear;
 window.batchUsers = async (action) => {
   const view = activeView;
   const ids = selectedUsers.size ? Array.from(selectedUsers) : Array.from(document.querySelectorAll('.user-check:checked')).map(c => c.value);
@@ -3136,7 +3024,6 @@ window.renderPosts = renderPosts;
 window.renderPages = renderPages;
 window.renderLogs = renderLogs;
 window.renderBackup = renderBackup;
-window.renderPages = renderPages;
 window.renderCategories = renderCategories;
 window.renderTags = renderTags;
 window.renderComments = renderComments;
@@ -3187,18 +3074,13 @@ async function renderPlugins() {
 function updatePluginSelection() {
   const bar = document.getElementById('plugin-selection');
   if (!bar) return;
-  const checks = [...document.querySelectorAll('.plugin-check')];
-  checks.forEach(el => { el.checked = selectedPlugins.has(el.value); });
-  const count = checks.filter(el => el.checked).length;
-  document.querySelectorAll('input[onchange="toggleAllPlugins(this.checked)"]').forEach(el => {
-    el.checked = checks.length > 0 && count === checks.length;
-    el.indeterminate = count > 0 && count < checks.length;
-  });
+  syncSelection(selectedPlugins, '.plugin-check', 'toggleAllPlugins(this.checked)');
   bar.innerHTML = selectedPlugins.size ? '<div class="batch-bar" role="group" aria-label="批量操作"><span aria-live="polite">已选 ' + selectedPlugins.size + ' 项</span><button class="btn btn-sm btn-outline" onclick="batchPlugins(\'activate\')">批量启用</button><button class="btn btn-sm btn-outline" onclick="batchPlugins(\'deactivate\')">批量禁用</button><button class="btn btn-sm btn-danger" onclick="batchPlugins(\'uninstall\')">批量卸载</button><button class="btn btn-sm btn-outline" onclick="clearPluginSelection()">取消选择</button></div>' : '';
 }
-window.togglePluginCheck = (dir, checked) => { if (checked) selectedPlugins.add(dir); else selectedPlugins.delete(dir); updatePluginSelection(); };
-window.toggleAllPlugins = checked => { if (checked) document.querySelectorAll('.plugin-check').forEach(el => selectedPlugins.add(el.value)); else selectedPlugins.clear(); updatePluginSelection(); };
-window.clearPluginSelection = () => { selectedPlugins.clear(); updatePluginSelection(); };
+const pluginSelection = selectionActions(selectedPlugins, '.plugin-check', 'toggleAllPlugins(this.checked)', updatePluginSelection);
+window.togglePluginCheck = pluginSelection.toggle;
+window.toggleAllPlugins = pluginSelection.toggleAll;
+window.clearPluginSelection = pluginSelection.clear;
 window.batchPlugins = async action => {
   const view = activeView;
   const dirs = [...selectedPlugins];
@@ -3319,12 +3201,7 @@ window.uploadPlugin = async (input) => {
   if (!/\.zip$/i.test(file.name)) { toast('请选择 .zip 插件包', 'error'); input.value = ''; return; }
   if (file.size > 30 * 1024 * 1024) { toast('插件包不能超过 30MB', 'error'); input.value = ''; return; }
   try {
-    const data = await new Promise((resolve, reject) => {
-      const fr = new FileReader();
-      fr.onload = () => resolve(String(fr.result).replace(/^data:[^,]*,/, ''));
-      fr.onerror = () => reject(new Error('读取文件失败'));
-      fr.readAsDataURL(file);
-    });
+    const data = await readFileBase64(file);
     const r = await api('/admin/plugins/install', { method: 'POST', body: { name: file.name, data }, timeout: 120000 });
     toast('插件「' + (r.name || r.dir) + '」安装成功，请在列表中启用');
     await loadPluginMenus();

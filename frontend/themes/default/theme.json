@@ -1,20 +1,16 @@
 {
   "id": "default",
   "name": "默认主题",
-  "version": "1.4.0",
+  "version": "1.0.0",
   "description": "lill 默认主题：冷灰蓝阅读界面、顶部导航与移动菜单，支持侧边栏组件和多种显示设置",
   "author": "lill",
-  "backend": {
-    "entry": "backend/index.mjs",
-    "protocol": 1
-  },
   "settings": [
     {
       "group": "导航",
       "key": "navigation",
       "label": "顶部导航",
       "type": "navigation",
-      "default": ["index", "archive"],
+      "default": ["index", "moments", "archive"],
       "description": "勾选要显示的项目，用上下按钮调整顺序。仅显示已发布且公开的页面；不勾选任何项目则隐藏导航。"
     },
     {

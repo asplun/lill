@@ -9,7 +9,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>安装向导 - lill 博客系统</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/admin/auth.css?v=20261018-ui2">
+  <link rel="stylesheet" href="/admin/auth.css?v=20261217-install2">
 </head>
 <body class="auth-page">
   <main class="auth-shell">
@@ -17,21 +17,22 @@
       <div class="auth-brand" aria-label="lill 博客系统">
         <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="m3 19 7-14M9 19l7-14m-1 14 7-14"/></svg>
         <span class="brand-name">lill</span>
-        <span class="brand-version">v2.0.0</span>
+        <span class="brand-version">v1.0.0</span>
       </div>
       <a class="site-link" href="/">查看站点<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
     </header>
 
     <div class="install-layout wizard">
       <aside class="auth-welcome install-intro">
-        <h1>从这里，<br>开始记录。</h1>
-        <p>检查运行环境，填写站点信息，再创建你的管理员账号。</p>
+        <h1>部署文件，<br>再完成安装。</h1>
+        <p>网站文件已经就位。接下来通过向导初始化站点、管理员、后台与前台设置，并启用默认主题模板。</p>
         <nav aria-label="安装进度">
           <ol class="steps" id="steps">
-            <li class="step active" data-step="1" aria-current="step"><span class="dot" aria-hidden="true">1</span><span class="step-label">环境检查<span class="step-note">确认服务器已准备就绪</span></span></li>
+            <li class="step active" data-step="1" aria-current="step"><span class="dot" aria-hidden="true">1</span><span class="step-label">环境检查<span class="step-note">确认服务器与默认主题已准备就绪</span></span></li>
             <li class="step" data-step="2"><span class="dot" aria-hidden="true">2</span><span class="step-label">站点信息<span class="step-note">为你的博客起个名字</span></span></li>
-            <li class="step" data-step="3"><span class="dot" aria-hidden="true">3</span><span class="step-label">管理员<span class="step-note">设置登录账号与密码</span></span></li>
-            <li class="step" data-step="4"><span class="dot" aria-hidden="true">4</span><span class="step-label">完成<span class="step-note">准备好开始第一篇记录</span></span></li>
+            <li class="step" data-step="3"><span class="dot" aria-hidden="true">3</span><span class="step-label">后台设置<span class="step-note">管理员账号与后台初始策略</span></span></li>
+            <li class="step" data-step="4"><span class="dot" aria-hidden="true">4</span><span class="step-label">前台设置<span class="step-note">主题外观、阅读、评论与链接</span></span></li>
+            <li class="step" data-step="5"><span class="dot" aria-hidden="true">5</span><span class="step-label">确认安装<span class="step-note">检查配置并写入站点数据</span></span></li>
           </ol>
         </nav>
       </aside>
@@ -39,7 +40,7 @@
       <div class="wizard-content">
         <section class="panel active" data-panel="1" aria-labelledby="panel1-title">
           <h2 id="panel1-title" tabindex="-1">欢迎使用 lill</h2>
-          <p class="desc">安装前，请先确认服务器环境满足以下要求。</p>
+          <p class="desc">安装前，请先确认运行环境、数据库目录和默认主题模板满足以下要求。</p>
           <ul class="check-list" id="checks" aria-label="环境检查结果" aria-busy="true">
             <li class="loading-state" role="status"><span class="spinner" aria-hidden="true"></span>正在检查运行环境…</li>
           </ul>
@@ -66,7 +67,7 @@
           <div class="form-group">
             <label for="site_url">站点地址<span class="optional">选填</span></label>
             <input type="url" id="site_url" name="site_url" placeholder="https://example.com" maxlength="200" autocomplete="url" aria-describedby="site-url-hint">
-            <p class="hint" id="site-url-hint">用于生成永久链接，留空则使用当前访问地址。</p>
+            <p class="hint" id="site-url-hint">用于生成永久链接和 RSS；留空则使用当前访问地址。</p>
           </div>
           <div class="actions">
             <button type="button" class="btn btn-outline" id="back2">上一步</button>
@@ -74,52 +75,194 @@
           </div>
         </form>
 
-        <form class="panel" id="adminForm" action="/api/v1/install" method="post" data-panel="3" aria-labelledby="panel3-title" hidden>
-          <h2 id="panel3-title" tabindex="-1">管理员账号</h2>
-          <p class="desc">创建你的管理员账号，用于登录后台。</p>
+        <form class="panel" id="adminForm" data-panel="3" aria-labelledby="panel3-title" hidden>
+          <h2 id="panel3-title" tabindex="-1">后台与管理员</h2>
+          <p class="desc">创建用于登录管理后台的管理员账号，并决定后台的初始站点策略。</p>
           <div class="alert alert-error" id="err3" role="alert" tabindex="-1"></div>
           <div class="form-group">
-            <label for="admin_username">用户名<span class="req" aria-hidden="true">*</span></label>
+            <label for="admin_username">管理员用户名<span class="req" aria-hidden="true">*</span></label>
             <input type="text" id="admin_username" name="admin_username" placeholder="admin" minlength="3" maxlength="30" pattern="[a-zA-Z0-9_\-]{3,30}" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="username-hint" required>
             <p class="hint" id="username-hint">3–30 位，仅限字母、数字、下划线、短横线。</p>
           </div>
           <div class="form-group">
-            <label for="admin_email">邮箱<span class="req" aria-hidden="true">*</span></label>
+            <label for="admin_email">管理员邮箱<span class="req" aria-hidden="true">*</span></label>
             <input type="email" id="admin_email" name="admin_email" placeholder="you@example.com" maxlength="120" autocomplete="email" required>
           </div>
           <div class="form-group">
-            <label for="admin_password">密码<span class="req" aria-hidden="true">*</span></label>
+            <label for="admin_password">管理员密码<span class="req" aria-hidden="true">*</span></label>
             <input type="password" id="admin_password" name="admin_password" placeholder="至少 6 位" minlength="6" autocomplete="new-password" aria-describedby="password-hint" required>
             <p class="hint" id="password-hint">至少 6 位，建议使用不易猜到的独立密码。</p>
           </div>
+
+          <div class="form-section">
+            <h3 class="form-section-title">后台初始策略</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="allow_register">前台开放注册</label>
+                <select id="allow_register" name="allow_register">
+                  <option value="false" selected>关闭注册</option>
+                  <option value="true">开放注册（新用户为订阅者）</option>
+                </select>
+                <p class="hint">开启后访客可自行注册账号并评论。</p>
+              </div>
+              <div class="form-group">
+                <label for="comment_moderation">评论审核</label>
+                <select id="comment_moderation" name="comment_moderation">
+                  <option value="true" selected>需要审核</option>
+                  <option value="false">无需审核，直接显示</option>
+                </select>
+                <p class="hint">可在后台「设置 → 评论」中随时调整。</p>
+              </div>
+            </div>
+          </div>
           <div class="actions">
             <button type="button" class="btn btn-outline" id="back3">上一步</button>
-            <button type="submit" class="btn btn-primary" id="installBtn">开始安装</button>
+            <button type="submit" class="btn btn-primary" id="next3">下一步</button>
           </div>
         </form>
 
-        <section class="panel" data-panel="4" aria-labelledby="panel4-title" hidden>
-          <h2 id="panel4-title" tabindex="-1">正在安装</h2>
-          <div id="installing" hidden>
-            <p class="loading-state" role="status"><span class="spinner" aria-hidden="true"></span>正在安装，请稍候…</p>
-            <p class="hint">正在保存站点信息并创建管理员账号。</p>
-          </div>
-          <div class="done-box" id="doneBox" hidden>
-            <div class="done-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></div>
-            <p class="desc">lill 已成功安装，你可以开始写作了。</p>
-            <dl class="install-summary">
-              <div><dt>后台地址</dt><dd><a href="/admin/">/admin/</a></dd></div>
-              <div><dt>默认文章</dt><dd>Hello World 已创建</dd></div>
-              <div><dt>默认主题</dt><dd>默认主题已启用</dd></div>
-            </dl>
-            <div class="actions">
-              <button type="button" class="btn btn-primary" id="goAdmin">进入管理后台</button>
+        <form class="panel" id="frontForm" data-panel="4" aria-labelledby="panel4-title" hidden>
+          <h2 id="panel4-title" tabindex="-1">前台初始设置</h2>
+          <p class="desc">选择前台主题并配置默认主题的初始外观、阅读、评论与链接方式。</p>
+          <div class="alert alert-error" id="err4" role="alert" tabindex="-1"></div>
+
+          <div class="form-section form-section-first">
+            <h3 class="form-section-title">主题模板</h3>
+            <div class="form-group">
+              <label for="theme_id">当前主题</label>
+              <select id="theme_id" name="theme_id"></select>
+              <p class="hint" id="theme-desc">默认主题自带完整前台模板与主题设置。</p>
             </div>
           </div>
-          <div class="alert alert-error" id="err4" role="alert" tabindex="-1"></div>
-          <div class="actions" id="installRetry" hidden>
-            <button type="button" class="btn btn-outline" id="restartInstall">重新检查</button>
+
+          <div class="form-section" id="default-theme-options">
+            <h3 class="form-section-title">默认主题初始外观</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="theme_color">主题色</label>
+                <input type="color" id="theme_color" name="theme_color" value="#23282b">
+              </div>
+              <div class="form-group">
+                <label for="theme_layout">整体布局</label>
+                <select id="theme_layout" name="theme_layout">
+                  <option value="sidebar-right" selected>侧边栏右置</option>
+                  <option value="sidebar-left">侧边栏左置</option>
+                  <option value="full">通栏（无侧边栏）</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="theme_content_width">内容宽度</label>
+                <select id="theme_content_width" name="theme_content_width">
+                  <option value="narrow">窄（760px）</option>
+                  <option value="normal" selected>标准（1000px）</option>
+                  <option value="wide">宽（1200px）</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="theme_home_mode">首页列表显示</label>
+                <select id="theme_home_mode" name="theme_home_mode">
+                  <option value="excerpt" selected>仅摘要</option>
+                  <option value="full">全文输出</option>
+                </select>
+              </div>
+            </div>
           </div>
+
+          <div class="form-section">
+            <h3 class="form-section-title">阅读与评论</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="posts_per_page">每页文章数</label>
+                <input type="number" id="posts_per_page" name="posts_per_page" min="1" max="100" value="10">
+              </div>
+              <div class="form-group">
+                <label for="posts_order">文章列表排序</label>
+                <select id="posts_order" name="posts_order">
+                  <option value="date" selected>按日期</option>
+                  <option value="title">按标题</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="excerpt_length">摘要长度</label>
+                <input type="number" id="excerpt_length" name="excerpt_length" min="1" max="1000" value="200">
+              </div>
+              <div class="form-group">
+                <label for="excerpt_type">摘要截取方式</label>
+                <select id="excerpt_type" name="excerpt_type">
+                  <option value="text" selected>纯文本</option>
+                  <option value="html">HTML</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="comments_disabled">评论区</label>
+                <select id="comments_disabled" name="comments_disabled">
+                  <option value="false" selected>开启评论</option>
+                  <option value="true">关闭评论</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="comment_display">评论显示方式</label>
+                <select id="comment_display" name="comment_display">
+                  <option value="threaded" selected>嵌套显示</option>
+                  <option value="flat">平铺显示</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="comments_per_page">评论每页数量</label>
+                <input type="number" id="comments_per_page" name="comments_per_page" min="1" max="100" value="20">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="form-section-title">文章链接</h3>
+            <div class="form-group">
+              <label for="permalink">文章永久链接</label>
+              <select id="permalink" name="permalink">
+                <option value="/archives/&#123;cid&#125;/" selected>默认：/archives/&#123;cid&#125;/</option>
+                <option value="/archives/&#123;slug&#125;/">文章别名：/archives/&#123;slug&#125;/</option>
+                <option value="/&#123;category&#125;/&#123;slug&#125;/">分类 + 别名：/&#123;category&#125;/&#123;slug&#125;/</option>
+                <option value="/&#123;year&#125;/&#123;month&#125;/&#123;slug&#125;/">年月 + 别名：/&#123;year&#125;/&#123;month&#125;/&#123;slug&#125;/</option>
+                <option value="/archives/&#123;year&#125;/&#123;month&#125;/&#123;day&#125;/&#123;slug&#125;.html">年月日 + 别名：/archives/&#123;year&#125;/&#123;month&#125;/&#123;day&#125;/&#123;slug&#125;.html</option>
+              </select>
+              <p class="hint">安装后可在后台「设置 → 永久链接」继续调整页面、分类、标签与归档路径。</p>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn btn-outline" id="back4">上一步</button>
+            <button type="submit" class="btn btn-primary" id="next4">确认配置</button>
+          </div>
+        </form>
+
+        <section class="panel" data-panel="5" aria-labelledby="panel5-title" hidden>
+          <h2 id="panel5-title" tabindex="-1">确认并安装</h2>
+          <p class="desc" id="panel5-desc">请核对以下配置。点击「开始安装」后将写入管理员、初始设置和默认主题模板配置。</p>
+          <div class="review-box" id="review-box">
+            <dl class="review-list" id="install-review"></dl>
+          </div>
+          <div class="alert alert-error" id="err5" role="alert" tabindex="-1"></div>
+          <div class="alert alert-warn" id="warn5" role="alert"></div>
+          <div class="actions" id="installActions">
+            <button type="button" class="btn btn-outline" id="back5">返回修改</button>
+            <button type="button" class="btn btn-primary" id="installBtn">开始安装</button>
+          </div>
+          <div class="actions" id="installProgress" hidden>
+            <button type="button" class="btn btn-primary" disabled><span class="spinner" aria-hidden="true"></span>正在安装…</button>
+          </div>
+          <div id="doneBox" hidden>
+            <div class="done-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></div>
+            <p class="desc">lill 已成功安装，默认主题模板和初始设置已经启用。</p>
+            <dl class="install-summary" id="install-summary"></dl>
+            <div class="actions">
+              <button type="button" class="btn btn-outline" id="goSite">查看站点</button>
+              <button type="button" class="btn btn-primary" id="goAdmin">进入管理后台</button>
+              <button type="button" class="btn btn-outline" id="goMoments">发布说说</button>
+            </div>
+          </div>
+          <div class="actions" id="installRetry" hidden>
+            <button type="button" class="btn btn-outline" id="restartInstall">重新检查环境</button>
+          </div>
+          <noscript><p class="error">请启用 JavaScript 后继续安装。</p></noscript>
         </section>
       </div>
     </div>
@@ -133,6 +276,7 @@
     let current = 1;
     let installed = false;
     let installing = false;
+    let statusData = null;
 
     function goStep(n) {
       current = n;
@@ -148,7 +292,8 @@
         if (sn === n) s.setAttribute('aria-current', 'step');
         else s.removeAttribute('aria-current');
       });
-      document.getElementById('panel' + n + '-title').focus();
+      const title = document.getElementById('panel' + n + '-title');
+      if (title) title.focus();
     }
 
     function showError(id, message, field) {
@@ -163,11 +308,11 @@
       }
     }
 
-    document.querySelectorAll('input').forEach(input => {
+    document.querySelectorAll('input, select, textarea').forEach(input => {
       input.addEventListener('input', () => input.removeAttribute('aria-invalid'));
+      input.addEventListener('change', () => input.removeAttribute('aria-invalid'));
     });
 
-    // 使用文本节点展示后端检查内容，避免将检查详情当作 HTML。
     function checkItem(check) {
       const item = document.createElement('li');
       item.className = 'check-item';
@@ -187,6 +332,69 @@
       return item;
     }
 
+    function setOptionValue(id, value) {
+      const el = document.getElementById(id);
+      if (!el || value === undefined || value === null) return;
+      const text = String(value);
+      if (el.tagName === 'SELECT' && ![...el.options].some(option => option.value === text)) return;
+      el.value = text;
+    }
+
+    function populateThemes(data) {
+      const select = document.getElementById('theme_id');
+      const themes = Array.isArray(data.themes) ? data.themes : [];
+      select.textContent = '';
+      if (!themes.length) {
+        const option = document.createElement('option');
+        option.value = 'default';
+        option.textContent = '默认主题（未检测到主题目录）';
+        select.append(option);
+      } else {
+        for (const theme of themes) {
+          const option = document.createElement('option');
+          option.value = theme.id;
+          option.textContent = theme.name + ' v' + (theme.version || '1.0.0') + (theme.isDefault ? '（默认）' : '');
+          select.append(option);
+        }
+      }
+      const defaults = data.defaults || {};
+      const preferred = themes.some(theme => theme.id === defaults.themeId)
+        ? defaults.themeId
+        : (themes[0] ? themes[0].id : 'default');
+      select.value = preferred;
+      const themeConfig = defaults.themeConfig || {};
+      setOptionValue('theme_color', themeConfig.color || '#23282b');
+      setOptionValue('theme_layout', themeConfig.layout || 'sidebar-right');
+      setOptionValue('theme_content_width', themeConfig.content_width || 'normal');
+      setOptionValue('theme_home_mode', themeConfig.home_mode || 'excerpt');
+      const options = defaults.options || {};
+      setOptionValue('posts_per_page', options.posts_per_page || 10);
+      setOptionValue('posts_order', options.posts_order || 'date');
+      setOptionValue('excerpt_length', options.excerpt_length || 200);
+      setOptionValue('excerpt_type', options.excerpt_type || 'text');
+      setOptionValue('comments_disabled', options.comments_disabled || 'false');
+      setOptionValue('comment_display', options.comment_display || 'threaded');
+      setOptionValue('comments_per_page', options.comments_per_page || 20);
+      setOptionValue('permalink', options.permalink || '/archives/{cid}/');
+      updateThemeUI();
+    }
+
+    function updateThemeUI() {
+      const select = document.getElementById('theme_id');
+      const desc = document.getElementById('theme-desc');
+      const options = document.getElementById('default-theme-options');
+      const theme = statusData && Array.isArray(statusData.themes)
+        ? statusData.themes.find(item => item.id === select.value)
+        : null;
+      const isDefault = select.value === 'default' || !theme;
+      options.hidden = !isDefault;
+      if (theme) {
+        desc.textContent = (theme.description || theme.name) + (isDefault ? ' 可直接设置初始外观。' : ' 初始设置可在安装后于后台「外观」中调整。');
+      } else {
+        desc.textContent = '默认主题自带完整前台模板与主题设置。';
+      }
+    }
+
     async function loadChecks() {
       const box = document.getElementById('checks');
       const next = document.getElementById('next1');
@@ -200,6 +408,7 @@
       box.innerHTML = '<li class="loading-state" role="status"><span class="spinner" aria-hidden="true"></span>正在检查运行环境…</li>';
       try {
         const r = await api.get('/install/status', { timeout: 10000 });
+        statusData = r;
         installed = !!r.installed;
         const checks = r.checks || [];
         box.replaceChildren(...checks.map(checkItem));
@@ -209,10 +418,11 @@
           empty.textContent = '无检查项';
           box.append(empty);
         }
+        populateThemes(r);
         const allPass = checks.every(c => c.pass);
         if (installed) {
           warn.className = 'alert alert-warn show';
-          warn.textContent = '站点已安装，可直接登录管理后台。如需重新安装，请先清空数据库文件 backend/data/lill.db。';
+          warn.textContent = '站点已安装，可直接登录管理后台。如需重新安装，请先清空数据库文件 data/lill.db。';
           next.textContent = '前往登录';
           next.disabled = false;
           retry.hidden = true;
@@ -250,62 +460,183 @@
       document.getElementById('err2').className = 'alert alert-error';
       goStep(3);
     });
-    document.getElementById('back2').onclick = () => goStep(1);
-    document.getElementById('back3').onclick = () => goStep(2);
 
-    document.getElementById('adminForm').addEventListener('submit', async event => {
+    document.getElementById('adminForm').addEventListener('submit', event => {
       event.preventDefault();
-      if (installing || current !== 3) return;
-      const username = document.getElementById('admin_username').value.trim();
-      const email = document.getElementById('admin_email').value.trim();
-      const password = document.getElementById('admin_password').value;
-      if (!/^[a-zA-Z0-9_\-]{3,30}$/.test(username)) return showError('err3', '用户名需 3-30 位，仅限字母、数字、下划线、短横线', document.getElementById('admin_username'));
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError('err3', '请填写有效的邮箱地址', document.getElementById('admin_email'));
-      if (password.length < 6) return showError('err3', '密码长度至少 6 位', document.getElementById('admin_password'));
-      document.getElementById('err3').className = 'alert alert-error';
-
-      installing = true;
-      const button = document.getElementById('installBtn');
-      button.disabled = true;
-      button.textContent = '正在安装…';
-      document.getElementById('installing').hidden = false;
-      document.getElementById('doneBox').hidden = true;
-      document.getElementById('installRetry').hidden = true;
-      document.getElementById('err4').className = 'alert alert-error';
-      document.getElementById('panel4-title').textContent = '正在安装';
-      goStep(4);
-      document.querySelector('[data-panel="4"]').setAttribute('aria-busy', 'true');
-
-      try {
-        const r = await api.post('/install', {
-          site_name: document.getElementById('site_name').value.trim(),
-          site_description: document.getElementById('site_description').value.trim(),
-          site_url: document.getElementById('site_url').value.trim() || location.origin,
-          admin_username: username,
-          admin_email: email,
-          admin_password: password,
-        }, { timeout: 30000 });
-        if (r && r.token) localStorage.setItem('lill_token', r.token);
-        if (r && r.csrfToken) localStorage.setItem('lill_csrf_token', r.csrfToken);
-        document.getElementById('doneBox').hidden = false;
-        document.getElementById('panel4-title').textContent = '安装完成';
-        document.querySelectorAll('.step').forEach(s => { if (+s.dataset.step <= 4) s.classList.add('done'); });
-        document.getElementById('panel4-title').focus();
-      } catch (e) {
-        document.getElementById('panel4-title').textContent = '安装未完成';
-        showError('err4', e.message || '安装失败，请重新检查后重试');
-        document.getElementById('installRetry').hidden = false;
-      } finally {
-        installing = false;
-        document.getElementById('installing').hidden = true;
-        document.querySelector('[data-panel="4"]').setAttribute('aria-busy', 'false');
-        button.disabled = false;
-        button.textContent = '开始安装';
+      const username = document.getElementById('admin_username');
+      const email = document.getElementById('admin_email');
+      const password = document.getElementById('admin_password');
+      if (!/^[a-zA-Z0-9_\-]{3,30}$/.test(username.value.trim())) {
+        return showError('err3', '用户名需 3-30 位，仅限字母、数字、下划线、短横线', username);
       }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+        return showError('err3', '请填写有效的邮箱地址', email);
+      }
+      if (password.value.length < 6) {
+        return showError('err3', '密码长度至少 6 位', password);
+      }
+      document.getElementById('err3').className = 'alert alert-error';
+      goStep(4);
     });
 
+    function numberField(id, label, min, max) {
+      const el = document.getElementById(id);
+      const value = Number(el.value);
+      if (!Number.isSafeInteger(value) || value < min || value > max) {
+        showError('err4', label + '必须在 ' + min + '-' + max + ' 之间', el);
+        return null;
+      }
+      return value;
+    }
+
+    function themeLabel(themeId) {
+      const theme = statusData && Array.isArray(statusData.themes)
+        ? statusData.themes.find(item => item.id === themeId)
+        : null;
+      return theme ? theme.name + ' v' + (theme.version || '1.0.0') : themeId;
+    }
+
+    function collectPayload() {
+      const themeId = document.getElementById('theme_id').value || 'default';
+      return {
+        site_name: document.getElementById('site_name').value.trim(),
+        site_description: document.getElementById('site_description').value.trim(),
+        site_url: document.getElementById('site_url').value.trim() || location.origin,
+        admin_username: document.getElementById('admin_username').value.trim(),
+        admin_email: document.getElementById('admin_email').value.trim(),
+        admin_password: document.getElementById('admin_password').value,
+        allow_register: document.getElementById('allow_register').value,
+        comment_moderation: document.getElementById('comment_moderation').value,
+        theme_id: themeId,
+        theme_config: themeId === 'default' ? {
+          color: document.getElementById('theme_color').value,
+          layout: document.getElementById('theme_layout').value,
+          content_width: document.getElementById('theme_content_width').value,
+          home_mode: document.getElementById('theme_home_mode').value,
+        } : undefined,
+        posts_per_page: Number(document.getElementById('posts_per_page').value),
+        posts_order: document.getElementById('posts_order').value,
+        excerpt_length: Number(document.getElementById('excerpt_length').value),
+        excerpt_type: document.getElementById('excerpt_type').value,
+        comments_disabled: document.getElementById('comments_disabled').value,
+        comment_display: document.getElementById('comment_display').value,
+        comments_per_page: Number(document.getElementById('comments_per_page').value),
+        permalink: document.getElementById('permalink').value,
+      };
+    }
+
+    function reviewRow(term, value) {
+      const row = document.createElement('div');
+      const dt = document.createElement('dt');
+      dt.textContent = term;
+      const dd = document.createElement('dd');
+      dd.textContent = value || '-';
+      row.append(dt, dd);
+      return row;
+    }
+
+    function fillReview(payload) {
+      const list = document.getElementById('install-review');
+      const rows = [
+        ['站点名称', payload.site_name],
+        ['站点地址', payload.site_url],
+        ['管理员', payload.admin_username + ' / ' + payload.admin_email],
+        ['注册与审核', (payload.allow_register === 'true' ? '开放注册' : '关闭注册') + '，' + (payload.comment_moderation === 'true' ? '评论需审核' : '评论免审核')],
+        ['主题模板', themeLabel(payload.theme_id)],
+        ['前台阅读', '每页 ' + payload.posts_per_page + ' 篇，' + (payload.posts_order === 'title' ? '按标题' : '按日期') + '排序，摘要 ' + payload.excerpt_length + ' 字'],
+        ['评论显示', (payload.comments_disabled === 'true' ? '关闭评论' : (payload.comment_display === 'flat' ? '平铺评论' : '嵌套评论')) + '，每页 ' + payload.comments_per_page + ' 条'],
+        ['文章链接', payload.permalink],
+      ];
+      list.replaceChildren(...rows.map(([term, value]) => reviewRow(term, value)));
+    }
+
+    function fillDoneSummary(payload, result) {
+      const summary = result && result.summary ? result.summary : {};
+      const list = document.getElementById('install-summary');
+      const rows = [
+        ['站点', summary.siteName || payload.site_name],
+        ['管理员', summary.adminUsername || payload.admin_username],
+        ['默认主题', summary.themeName ? summary.themeName + ' v' + (result.theme?.version || '') : themeLabel(payload.theme_id)],
+        ['后台地址', '/admin/'],
+        ['发布说说', '/moments/'],
+        ['默认文章', 'Hello World 已创建'],
+      ];
+      list.replaceChildren(...rows.map(([term, value]) => reviewRow(term, value)));
+    }
+
+    document.getElementById('frontForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const postsPerPage = numberField('posts_per_page', '每页文章数', 1, 100);
+      if (postsPerPage === null) return;
+      const excerptLength = numberField('excerpt_length', '摘要长度', 1, 1000);
+      if (excerptLength === null) return;
+      const commentsPerPage = numberField('comments_per_page', '评论每页数量', 1, 100);
+      if (commentsPerPage === null) return;
+      if (!document.getElementById('permalink').value) return showError('err4', '请选择文章链接方式', document.getElementById('permalink'));
+      document.getElementById('err4').className = 'alert alert-error';
+      fillReview(collectPayload());
+      goStep(5);
+    });
+
+    document.getElementById('back2').onclick = () => goStep(1);
+    document.getElementById('back3').onclick = () => goStep(2);
+    document.getElementById('back4').onclick = () => goStep(3);
+    document.getElementById('back5').onclick = () => goStep(4);
+    document.getElementById('theme_id').addEventListener('change', updateThemeUI);
+
+    async function installSite() {
+      if (installing) return;
+      const payload = collectPayload();
+      const button = document.getElementById('installBtn');
+      const err = document.getElementById('err5');
+      const warn = document.getElementById('warn5');
+      installing = true;
+      button.disabled = true;
+      err.className = 'alert alert-error';
+      warn.className = 'alert alert-warn';
+      document.getElementById('installActions').hidden = true;
+      document.getElementById('installProgress').hidden = false;
+      document.getElementById('doneBox').hidden = true;
+      document.getElementById('installRetry').hidden = true;
+      document.getElementById('panel5-title').textContent = '正在安装';
+      document.querySelector('[data-panel="5"]').setAttribute('aria-busy', 'true');
+      try {
+        const r = await api.post('/install', payload, { timeout: 30000 });
+        if (r && r.token) localStorage.setItem('lill_token', r.token);
+        if (r && r.csrfToken) localStorage.setItem('lill_csrf_token', r.csrfToken);
+        installed = true;
+        document.getElementById('installProgress').hidden = true;
+        document.getElementById('panel5-desc').hidden = true;
+        document.getElementById('review-box').hidden = true;
+        document.getElementById('doneBox').hidden = false;
+        document.getElementById('panel5-title').textContent = '安装完成';
+        fillDoneSummary(payload, r);
+        document.querySelectorAll('.step').forEach(s => { if (+s.dataset.step <= 5) s.classList.add('done'); });
+        if (r && Array.isArray(r.warnings) && r.warnings.length) {
+          warn.className = 'alert alert-warn show';
+          warn.textContent = '安装已完成，但有提示：' + r.warnings.join('；');
+        }
+        document.getElementById('panel5-title').focus();
+      } catch (e) {
+        document.getElementById('panel5-title').textContent = '安装未完成';
+        document.getElementById('panel5-desc').hidden = false;
+        document.getElementById('review-box').hidden = false;
+        showError('err5', e.message || '安装失败，请检查配置后重试');
+        document.getElementById('installProgress').hidden = true;
+        document.getElementById('installActions').hidden = false;
+        document.getElementById('installRetry').hidden = false;
+        button.disabled = false;
+      } finally {
+        installing = false;
+        document.querySelector('[data-panel="5"]').setAttribute('aria-busy', 'false');
+      }
+    }
+
+    document.getElementById('installBtn').onclick = installSite;
     document.getElementById('restartInstall').onclick = () => location.reload();
+    document.getElementById('goSite').onclick = () => location.href = '/';
     document.getElementById('goAdmin').onclick = () => location.href = '/admin/';
+    document.getElementById('goMoments').onclick = () => location.href = '/moments/';
 
     loadChecks();
   })();

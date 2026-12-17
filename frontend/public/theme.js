@@ -279,6 +279,7 @@
     });
   }
 
+  var compiledCache = new Map();
   var Engine = {
     esc: esc,
     fmtDate: fmtDate,
@@ -286,8 +287,14 @@
     parse: parse,
     collectIncludes: collectIncludes,
     render: function (source, partials, scope) {
-      var ast = expand(parse(source).c, partials || {});
-      var fn = compile(ast);
+      partials = partials || {};
+      var cacheKey = source + '\0' + Object.keys(partials).sort().map(function (k) { return k + '\0' + partials[k]; }).join('\0');
+      var fn = compiledCache.get(cacheKey);
+      if (!fn) {
+        fn = compile(expand(parse(source).c, partials));
+        if (compiledCache.size > 32) compiledCache.clear();
+        compiledCache.set(cacheKey, fn);
+      }
       var out = [];
       fn(makeScope(scope || {}), out,
         function (v) { return (v instanceof Safe) ? v.v : esc(v); },
@@ -305,6 +312,14 @@
   if (!app) return;
 
   var API = window.lillAPI;
+
+  // SSR 整页模式：服务端已输出主题 HTML，这里只接管客户端交互，不再请求模板或 bootstrap。
+  if (window.__LILL_SSR__ && window.__LILL_SSR__.scope && typeof window.__LILL_SSR__.scope === 'object') {
+    window.__LILL_SCOPE__ = window.__LILL_SSR__.scope;
+    try { if (localStorage.getItem('lill_dark') === '1') document.documentElement.classList.add('lill-dark'); } catch (e) {}
+    enhance();
+    return;
+  }
 
   // 搜索防抖：输入停止 300ms 后才触发搜索
   var searchDebounceTimer = null;
@@ -355,8 +370,8 @@
   }
 
   // 递归加载模板 + 它引用到的所有片段
-  function loadTemplate(themeId, name, partials, seen) {
-    return fetchText(assetUrl(themeId, name + '.html')).then(function (src) {
+  function loadTemplate(themeId, name, partials, seen, version) {
+    return fetchText(assetUrl(themeId, name + '.html') + '?v=' + encodeURIComponent(version || '1')).then(function (src) {
       if (src === null) return null;
       partials[name] = src;   // ← 关键：把片段存入共享表，{include} 才能取到
       var incs = collectIncludes(parse(src).c, []);
@@ -364,7 +379,7 @@
       incs.forEach(function (inc) {
         if (partials[inc] !== undefined || seen[inc]) return;
         seen[inc] = true;
-        jobs.push(loadTemplate(themeId, inc, partials, seen));
+        jobs.push(loadTemplate(themeId, inc, partials, seen, version));
       });
       return Promise.all(jobs).then(function () { return src; });
     });
@@ -372,12 +387,12 @@
 
   var FALLBACK = { index: [], post: ['index'], page: ['index'], archive: ['index'], category: ['index'], tag: ['index'], search: ['index'], '404': ['index'] };
 
-  function loadPageTemplate(themeId, type, extraFallback) {
+  function loadPageTemplate(themeId, type, extraFallback, version) {
     var names = [type].concat(extraFallback || []).concat(FALLBACK[type] || []);
     var partials = {}, seen = {};
     function attempt(idx) {
       if (idx >= names.length) return Promise.resolve(null);
-      return loadTemplate(themeId, names[idx], partials, seen).then(function (src) {
+      return loadTemplate(themeId, names[idx], partials, seen, version).then(function (src) {
         if (src === null) return attempt(idx + 1);
         return { src: src, partials: partials };
       });
@@ -465,22 +480,28 @@
       st.textContent = theme.custom_css;
       document.head.appendChild(st);
     }
-    // head.html 支持：主题可在 head.html 中输出自定义 <head> 内容
-    if (boot.head_html) {
-      var headDiv = document.createElement('div');
-      headDiv.innerHTML = boot.head_html;
-      while (headDiv.firstChild) appendHeadUnique(headDiv.firstChild);
-    }
-    syncFavicons();
-    var assets = boot.themeAssets || {};
-    if (!assets.head) return Promise.resolve();
-    return fetchText(assetUrl(boot.themeId, 'head.html')).then(function (headSrc) {
-      if (!headSrc) return;
-      var html = Engine.render(headSrc, {}, { site: site, theme: theme, page: page, options: boot.options || {}, nav: boot.nav || [] });
+    function injectHeadMarkup(html) {
+      if (!html) return;
       var tmp = document.createElement('div');
       tmp.innerHTML = html;
       Array.prototype.slice.call(tmp.childNodes).forEach(function (n) { appendHeadUnique(n); });
       syncFavicons();
+    }
+    // head.html 支持：主题可在 head.html 中输出自定义 <head> 内容
+    if (boot.head_html) injectHeadMarkup(boot.head_html);
+    syncFavicons();
+    // 服务端已在 bootstrap 中预渲染 head.html 时直接注入，避免再次取模板和解析。
+    if (typeof boot.renderedHead === 'string') {
+      injectHeadMarkup(boot.renderedHead);
+      return Promise.resolve();
+    }
+    var assets = boot.themeAssets || {};
+    if (!assets.head) return Promise.resolve();
+    var headVersion = assets.version || (boot.themeMeta || {}).version || '1';
+    return fetchText(assetUrl(boot.themeId, 'head.html') + '?v=' + encodeURIComponent(headVersion)).then(function (headSrc) {
+      if (!headSrc) return;
+      var html = Engine.render(headSrc, {}, { site: site, theme: theme, page: page, options: boot.options || {}, nav: boot.nav || [] });
+      injectHeadMarkup(html);
     });
   }
 
@@ -520,10 +541,9 @@
   function loadThemeScript(themeId, assets, version) {
     if (assets && assets.script === false) return Promise.resolve();
     return new Promise(function (resolve) {
-      var url = assetUrl(themeId, 'theme.js');
       var s = document.createElement('script');
       // 用版本号做缓存键：theme.js 约 67KB，之前每次带时间戳导致每次整页加载都重新下载
-      s.src = url + '?v=' + encodeURIComponent(version || '1');
+      s.src = themeScriptHref(themeId, version);
       s.onload = resolve; s.onerror = resolve;
       document.body.appendChild(s);
     });
@@ -599,9 +619,39 @@
     try { input.focus(); } catch (e) {}
   }
 
+  function themeStyleHref(themeId, version) {
+    return assetUrl(themeId, 'style.css') + '?v=' + encodeURIComponent(version || '1');
+  }
+  function themeScriptHref(themeId, version) {
+    return assetUrl(themeId, 'theme.js') + '?v=' + encodeURIComponent(version || '1');
+  }
+  function rememberThemeAssets(themeId, boot, version) {
+    try {
+      var preload = {};
+      if (!boot.themeAssets || boot.themeAssets.style !== false) preload.css = themeStyleHref(themeId, version);
+      if (!boot.themeAssets || boot.themeAssets.script !== false) preload.js = themeScriptHref(themeId, version);
+      localStorage.setItem('lill_theme_preload', JSON.stringify(preload));
+    } catch (e) {}
+  }
+  function ensureThemeStyle(themeId, boot, version) {
+    if (boot.themeAssets && boot.themeAssets.style === false) return;
+    var href = themeStyleHref(themeId, version);
+    // 首屏内联预加载的 <link> 与本页主题一致时直接复用；主题/版本变化则替换旧预加载。
+    var preloaded = document.getElementById('lill-theme-css-preload');
+    if (preloaded) {
+      if (preloaded.getAttribute('href') === href) preloaded.removeAttribute('id');
+      else preloaded.remove();
+    }
+    var css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = href;
+    appendHeadUnique(css);
+  }
+
   function render(boot) {
     pageType = boot.page?.type || pageType;
     var themeId = boot.themeId || 'default';
+    var assetsVersion = (boot.themeAssets || {}).version || (boot.themeMeta || {}).version || '1';
     var scope = {
       site: boot.site || {}, theme: boot.theme || {}, page: boot.page || {},
       nav: boot.nav || [], sidebar: boot.sidebar || {}, options: boot.options || {},
@@ -614,6 +664,19 @@
     // 密码文章未解锁：只渲染解锁表单，既不加载主题模板也不加载主题 JS。
     if (boot.data && boot.data.post && boot.data.post.passwordRequired) {
       return renderPasswordGate(boot.data.post);
+    }
+
+    rememberThemeAssets(themeId, boot, assetsVersion);
+
+    // 服务端预渲染结果优先：直接注入 HTML，省去浏览器逐个拉模板 + parse/compile。
+    if (boot.rendered && typeof boot.rendered.html === 'string') {
+      ensureThemeStyle(themeId, boot, assetsVersion);
+      var scriptPreload = document.getElementById('lill-theme-js-preload');
+      if (scriptPreload && scriptPreload.getAttribute('href') !== themeScriptHref(themeId, assetsVersion)) scriptPreload.remove();
+      app.innerHTML = boot.rendered.html;
+      applyThemeBody(scope);
+      enhance();
+      return loadThemeScript(themeId, boot.themeAssets, assetsVersion);
     }
 
     // 老式「shell.html + theme.js 适配器」主题：没有任何页面模板，
@@ -631,17 +694,12 @@
     var tplName = pageType;
     if (pageType === 'page' && boot.data && boot.data.pageTemplate) tplName = boot.data.pageTemplate;
 
-    return loadPageTemplate(themeId, tplName, tplName !== 'page' ? ['page'] : null).then(function (tpl) {
+    ensureThemeStyle(themeId, boot, assetsVersion);
+    return loadPageTemplate(themeId, tplName, tplName !== 'page' ? ['page'] : null, assetsVersion).then(function (tpl) {
       if (!tpl) {
         return legacyRender(themeId, boot).then(function (done) {
           if (!done) throw new Error('主题「' + themeId + '」缺少 ' + tplName + '.html 模板');
         });
-      }
-      if (!boot.themeAssets || boot.themeAssets.style !== false) {
-        var css = document.createElement('link');
-        css.rel = 'stylesheet';
-        css.href = assetUrl(themeId, 'style.css') + '?v=' + encodeURIComponent((boot.themeMeta || {}).version || '1');
-        appendHeadUnique(css);
       }
 
       var html;
@@ -651,7 +709,7 @@
       app.innerHTML = html;
       applyThemeBody(scope);
       enhance();
-      return loadThemeScript(themeId, boot.themeAssets, (boot.themeMeta || {}).version);
+      return loadThemeScript(themeId, boot.themeAssets, assetsVersion);
     });
   }
 
@@ -669,7 +727,7 @@
     '&album=' + encodeURIComponent(qs.get('album') || '') +
     '&layout=' + encodeURIComponent(qs.get('layout') || ''))
     .then(function (boot) {
-      return applyHead(boot).then(function () { return render(boot); });
+      return Promise.all([applyHead(boot), render(boot)]);
     })
     .catch(function (err) { fail(err && err.message ? err.message : '未知错误'); });
 })();
