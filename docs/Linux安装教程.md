@@ -45,7 +45,23 @@ source "$HOME/.cargo/env"
 
 ---
 
-## 2. 获取源码并构建
+## 2. 获取程序
+
+### 方式 A：使用预编译安装包（推荐，服务器无需 Node/Rust）
+
+前提：Linux x86_64 服务器。
+
+```bash
+sudo mkdir -p /opt
+cd /tmp
+curl -fLO https://github.com/asplun/lill/releases/download/v1.0.0/lill-v1.0.0.tar.gz
+sudo tar -xzf lill-v1.0.0.tar.gz -C /opt
+sudo chown -R "$USER":"$USER" /opt/lill
+```
+
+安装包已包含预编译的 `lill-api`、`lill-web`、构建好的 `frontend/dist`、默认主题和文档。ARM64 服务器用包内 `bin/linux-arm64/lill-api`、`bin/linux-arm64/lill-web` 覆盖根目录同名文件即可。完成后直接跳到 **第 3 步**。
+
+### 方式 B：从源码构建
 
 ```bash
 sudo mkdir -p /opt/lill

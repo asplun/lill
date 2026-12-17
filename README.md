@@ -44,6 +44,8 @@ screenshots/              # 历史界面截图
 
 ## 安装文档
 
+> Release 安装包已包含 Linux amd64 / arm64 预编译二进制与构建后的前端，可直接按宝塔可视化教程上传部署。
+
 - [Linux 安装教程](docs/Linux安装教程.md)
 - [宝塔安装教程](docs/宝塔安装教程.md)
 
