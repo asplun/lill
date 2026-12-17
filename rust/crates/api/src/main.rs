@@ -4,6 +4,7 @@ mod moments;
 mod public_handlers;
 
 use axum::Router;
+use axum::extract::DefaultBodyLimit;
 use axum::routing::{delete, get, patch, post, put};
 use lill_core::config::Config;
 use lill_core::db::AppCtx;
@@ -337,6 +338,11 @@ fn app(ctx: AppCtx) -> Router {
         .route(
             "/api/v1/admin/backup/list",
             get(admin_handlers::admin_backup_list),
+        )
+        .route(
+            "/api/v1/admin/import/typecho",
+            post(admin_handlers::admin_import_typecho)
+                .layer(DefaultBodyLimit::max(48 * 1024 * 1024)),
         )
         .route(
             "/api/v1/admin/backup/progress",

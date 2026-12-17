@@ -1587,40 +1587,89 @@ async function renderBackup() {
   updateBackupSelection();
 }
 
-// Typecho 导入：先预览（dryRun）确认条数，再执行；后端按 typecho-<id> 与别名去重，重复导入只跳过。
+// Typecho 原生 .dat 备份导入：上传文件 → 预览（事务内执行后回滚）→ 确认执行。
+let typechoImportFile = null;
+const TYPECHO_IMPORT_MAX_BYTES = 32 * 1024 * 1024;
+
 function typechoImportCard() {
+  typechoImportFile = null;
   return '<div class="card"><h3 class="card-title">从 Typecho 导入</h3>'
-    + '<p>粘贴 Typecho 后台「备份」导出的 .txt 文件内容。先预览确认条数，再执行导入：内容 ID 固定为 typecho-&lt;原 ID&gt;，已存在相同 ID 或别名的条目会被跳过，不会覆盖现有文章。</p>'
-    + '<label for="typecho-import-text">Typecho 导出文件内容</label>'
-    + '<textarea id="typecho-import-text" rows="8" spellcheck="false" placeholder="粘贴 Typecho 备份文件的全部内容"></textarea>'
-    + '<div class="toolbar"><button class="btn btn-outline" onclick="previewTypechoImport()">预览导入</button>'
-    + '<button class="btn btn-primary" onclick="importTypecho()">执行导入</button></div>'
+    + '<p>上传 Typecho 后台「备份 → 开始备份」导出的 <code>.dat</code> 文件。备份包含文章、独立页面、分类、标签、评论、用户与自定义字段，不含附件文件与站点设置。先预览确认，再执行导入：内容 ID 固定为 typecho-&lt;原 ID&gt;，重复导入只跳过，不会覆盖现有文章。</p>'
+    + '<label for="typecho-import-file">Typecho 备份文件（.dat）</label>'
+    + '<input type="file" id="typecho-import-file" accept=".dat,application/octet-stream" onchange="onTypechoFileChange(this)">'
+    + '<div id="typecho-import-meta" class="muted" aria-live="polite"></div>'
+    + '<div class="toolbar"><button class="btn btn-outline" id="typecho-preview-btn" onclick="previewTypechoImport()" disabled>预览导入</button>'
+    + '<button class="btn btn-primary" id="typecho-import-btn" onclick="importTypecho()" disabled>执行导入</button></div>'
     + '<div id="typecho-import-result" aria-live="polite"></div></div>';
 }
 
+window.onTypechoFileChange = (input) => {
+  const file = input.files && input.files[0] ? input.files[0] : null;
+  typechoImportFile = file;
+  const meta = document.getElementById('typecho-import-meta');
+  const previewButton = document.getElementById('typecho-preview-btn');
+  const importButton = document.getElementById('typecho-import-btn');
+  const result = document.getElementById('typecho-import-result');
+  if (result) result.innerHTML = '';
+  if (!file) {
+    if (meta) meta.textContent = '';
+    if (previewButton) previewButton.disabled = true;
+    if (importButton) importButton.disabled = true;
+    return;
+  }
+  if (meta) {
+    const size = file.size >= 1024 * 1024 ? (file.size / 1024 / 1024).toFixed(2) + ' MB' : (file.size / 1024).toFixed(1) + ' KB';
+    meta.textContent = '已选择：' + file.name + '（' + size + '）';
+  }
+  const tooBig = file.size > TYPECHO_IMPORT_MAX_BYTES;
+  if (previewButton) previewButton.disabled = tooBig;
+  if (importButton) importButton.disabled = tooBig;
+  if (tooBig) toast('Typecho 备份文件不能超过 32MB', 'error');
+};
+
 function typechoImportCounts(data) {
-  return '文章 ' + (Number(data.posts) || 0) + ' 篇、页面 ' + (Number(data.pages) || 0)
-    + ' 个、新分类 ' + (Number(data.categories) || 0) + ' 个、新标签 ' + (Number(data.tags) || 0)
-    + ' 个、跳过 ' + (Number(data.skipped) || 0) + ' 条';
+  const parts = [
+    '文章 ' + (Number(data.posts) || 0) + ' 篇',
+    '页面 ' + (Number(data.pages) || 0) + ' 个',
+    '草稿 ' + (Number(data.drafts) || 0) + ' 篇',
+    '评论 ' + (Number(data.comments) || 0) + ' 条',
+    '新分类 ' + (Number(data.categories) || 0) + ' 个',
+    '新标签 ' + (Number(data.tags) || 0) + ' 个',
+    '用户 ' + (Number(data.users) || 0) + ' 个',
+    '自定义字段 ' + (Number(data.fields) || 0) + ' 个',
+    '跳过 ' + (Number(data.skipped) || 0) + ' 条',
+  ];
+  if (Number(data.attachments)) parts.push('附件未导入 ' + Number(data.attachments) + ' 个');
+  if (Number(data.draftsSkipped)) parts.push('草稿/修订跳过 ' + Number(data.draftsSkipped) + ' 条');
+  return parts.join('、');
+}
+
+function typechoImportResultHtml(title, data) {
+  const warnings = Array.isArray(data.warnings) ? data.warnings : [];
+  let html = '<div class="batch-bar" role="status"><span>' + escape(title + '：' + typechoImportCounts(data)) + '</span></div>';
+  if (warnings.length) {
+    html += '<ul class="muted">' + warnings.map(w => '<li>' + escape(w) + '</li>').join('') + '</ul>';
+  }
+  return html;
 }
 
 async function runTypechoImport(dryRun) {
-  const textarea = document.getElementById('typecho-import-text');
   const target = document.getElementById('typecho-import-result');
-  if (!textarea) return;
-  const text = textarea.value.trim();
-  if (!text) return toast('请先粘贴 Typecho 导出文件内容', 'error');
-  const previewButton = document.querySelector('button[onclick="previewTypechoImport()"]');
-  const importButton = document.querySelector('button[onclick="importTypecho()"]');
+  const file = typechoImportFile;
+  if (!file) return toast('请先选择 Typecho .dat 备份文件', 'error');
+  if (file.size > TYPECHO_IMPORT_MAX_BYTES) return toast('Typecho 备份文件不能超过 32MB', 'error');
+  const previewButton = document.getElementById('typecho-preview-btn');
+  const importButton = document.getElementById('typecho-import-btn');
   const buttons = [previewButton, importButton].filter(Boolean);
   if (buttons.some(button => button.disabled)) return;
   buttons.forEach(button => { button.disabled = true; });
-  if (target) target.textContent = dryRun ? '正在解析…' : '正在导入…';
+  if (target) target.textContent = dryRun ? '正在解析 .dat 备份…' : '正在导入…';
   try {
-    const result = await api('/admin/import/typecho', { method: 'POST', body: { text, dryRun } });
+    const data = await readFileBase64(file);
+    const result = await api('/admin/import/typecho', { method: 'POST', body: { name: file.name, data, dryRun }, timeout: 180000 });
     const counts = typechoImportCounts(result);
     if (dryRun) {
-      if (target) target.innerHTML = '<div class="batch-bar" role="status"><span>' + escape('预览结果：' + counts) + '（尚未写入，点击执行导入才会落库）</span></div>';
+      if (target) target.innerHTML = typechoImportResultHtml('预览结果', result) + '<div class="muted">尚未写入，点击「执行导入」才会落库。</div>';
       toast('预览完成：' + counts);
     } else {
       toast('已导入：' + counts);
@@ -1635,7 +1684,8 @@ async function runTypechoImport(dryRun) {
 }
 window.previewTypechoImport = () => runTypechoImport(true);
 window.importTypecho = async () => {
-  if (!confirm('确定导入粘贴的 Typecho 内容？已存在的相同 ID 或别名会被跳过，不会覆盖现有内容。')) return;
+  if (!typechoImportFile) return toast('请先选择 Typecho .dat 备份文件', 'error');
+  if (!confirm('确定导入 ' + typechoImportFile.name + '？已存在的相同 ID 或别名会被跳过，不会覆盖现有内容。')) return;
   await runTypechoImport(false);
 };
 
