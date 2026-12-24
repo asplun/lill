@@ -83,7 +83,7 @@ button, a, input, textarea { touch-action: manipulation; }
   border: 1px solid var(--frame);
   border-radius: 36px;
   background: var(--shell);
-  box-shadow: 0 16px 64px rgba(53, 75, 86, .06);
+  ;
 }
 .wrap { width: 100%; margin: 0 auto; padding-inline: 40px; }
 .skip-link {

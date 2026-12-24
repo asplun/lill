@@ -1,0 +1,21 @@
+/* blackH 主题后台编辑器扩展样式 */
+.bh-editor-gallery {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #dbe4ea;
+  border-radius: 12px;
+  background: #f7fafc;
+}
+.bh-editor-gallery__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.bh-editor-gallery__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

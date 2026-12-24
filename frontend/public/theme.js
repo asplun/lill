@@ -317,6 +317,10 @@
   if (window.__LILL_SSR__ && window.__LILL_SSR__.scope && typeof window.__LILL_SSR__.scope === 'object') {
     window.__LILL_SCOPE__ = window.__LILL_SSR__.scope;
     try { if (localStorage.getItem('lill_dark') === '1') document.documentElement.classList.add('lill-dark'); } catch (e) {}
+    window.lillEnhance = function () {
+      window.__LILL_SCOPE__ = (window.__LILL_SSR__ && window.__LILL_SSR__.scope) || window.__LILL_SCOPE__ || {};
+      enhance();
+    };
     enhance();
     return;
   }
@@ -508,6 +512,8 @@
   function enhance() {
     // 评论表单：主题写 <form class="lill-comment-form" data-post-id="…">，运行时负责提交
     Array.prototype.slice.call(app.querySelectorAll('form.lill-comment-form')).forEach(function (form) {
+      if (form.getAttribute('data-lill-enhanced') === '1') return;
+      form.setAttribute('data-lill-enhanced', '1');
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var msg = form.querySelector('.lill-comment-msg');
@@ -530,6 +536,8 @@
     });
     // 深色模式开关：<button data-lill-toggle="dark">
     Array.prototype.slice.call(app.querySelectorAll('[data-lill-toggle="dark"]')).forEach(function (b) {
+      if (b.getAttribute('data-lill-enhanced') === '1') return;
+      b.setAttribute('data-lill-enhanced', '1');
       b.addEventListener('click', function (ev) {
         ev.preventDefault();
         var on = document.documentElement.classList.toggle('lill-dark');
@@ -591,7 +599,7 @@
     var slugPath = encodeURIComponent((post && post.slug) || '');
     app.innerHTML = ''
       + '<div style="min-height:60vh;display:flex;align-items:center;justify-content:center;padding:40px 20px;font-family:system-ui,-apple-system,\'Segoe UI\',sans-serif;">'
-      + '<form id="lill-unlock-form" style="width:100%;max-width:380px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:28px 24px;box-shadow:0 8px 30px rgba(0,0,0,.08);">'
+      + '<form id="lill-unlock-form" style="width:100%;max-width:380px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:28px 24px;">'
       + '<h1 style="font-size:20px;line-height:1.4;margin:0 0 8px;color:#111827;">' + esc(title) + '</h1>'
       + '<p style="font-size:14px;line-height:1.6;color:#6b7280;margin:0 0 18px;">该文章受密码保护，请输入访问密码后继续阅读。</p>'
       + '<input id="lill-unlock-password" type="password" autocomplete="current-password" placeholder="访问密码" style="width:100%;box-sizing:border-box;padding:10px 12px;font-size:14px;border:1px solid #d1d5db;border-radius:8px;outline:none;">'

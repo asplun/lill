@@ -35,17 +35,18 @@
     var style = document.createElement('style');
     style.id = 'lill-moments-style';
     style.textContent = [
-      '.lill-moment-fab{position:fixed;right:24px;bottom:24px;z-index:900;border:0;border-radius:999px;padding:12px 18px;background:var(--primary,#23282b);color:#fff;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.18)}',
+      '.lill-moment-fab{position:fixed;right:24px;bottom:24px;z-index:900;border:0;border-radius:999px;padding:12px 18px;background:var(--primary,#23282b);color:#fff;font-size:14px;font-weight:600;cursor:pointer}',
       '.lill-moment-fab:hover{transform:translateY(-1px);text-decoration:none}',
-      'a.lill-moment-fab{display:inline-block;text-decoration:none;background:transparent;color:#334155;border:1px solid #cbd5e1;box-shadow:none}',
+      'a.lill-moment-fab{display:inline-block;text-decoration:none;background:transparent;color:#334155;border:1px solid #cbd5e1}',
       '.lill-dark a.lill-moment-fab{color:#e5e7eb;border-color:#475569}',
       '.lill-moment-modal{position:fixed;inset:0;z-index:1000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:20px}',
-      '.lill-moment-modal-panel{width:min(560px,100%);max-height:90vh;overflow:auto;background:#fff;color:#0f172a;border-radius:18px;padding:22px;box-shadow:0 24px 70px rgba(15,23,42,.3);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans SC",sans-serif}',
+      '.lill-moment-modal-panel{width:min(560px,100%);max-height:90vh;overflow:auto;background:#fff;color:#0f172a;border-radius:18px;padding:22px;border:1px solid #e2e8f0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans SC",sans-serif}',
       '.lill-dark .lill-moment-modal-panel{background:#1f2937;color:#e5e7eb}',
       '.lill-moment-modal-panel h3{margin:0 0 14px;font-size:18px}',
       '.lill-moment-modal-panel textarea,.lill-moment-modal-panel input[type=text]{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font:inherit;background:transparent;color:inherit;margin-bottom:10px}',
       '.lill-moment-modal-panel textarea{min-height:120px;resize:vertical}',
       '.lill-moment-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
+      '.lill-moment-modal-panel select{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font:inherit;background:transparent;color:inherit;grid-column:1/-1}',
       '.lill-moment-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}',
       '.lill-moment-actions button{border-radius:9px;padding:9px 16px;font-size:14px;cursor:pointer;border:1px solid #cbd5e1;background:transparent;color:inherit}',
       '.lill-moment-actions .primary{background:#23282b;color:#fff;border-color:#23282b}',
@@ -73,6 +74,18 @@
   function openComposer() {
     injectStyles();
     if (document.getElementById('lill-moment-modal')) return;
+    var scope = (window.__LILL_SSR__ && window.__LILL_SSR__.scope) || {};
+    var momentCats = Array.isArray(scope.momentCategories) ? scope.momentCategories : [];
+    var momentCatsCustom = !!scope.momentCategoriesCustom;
+    var catSelectHtml = '';
+    if (momentCatsCustom) {
+      catSelectHtml = '<select id="lill-moment-cat" aria-label="说说分类"><option value="">未分类</option>' +
+        momentCats.map(function (c) {
+          var slug = String((c && c.slug) || '');
+          var name = String((c && c.name) || slug);
+          return '<option value="' + slug.replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }) + '">' + name.replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }) + '</option>';
+        }).join('') + '</select>';
+    }
     var modal = document.createElement('div');
     modal.id = 'lill-moment-modal';
     modal.className = 'lill-moment-modal';
@@ -80,6 +93,7 @@
       '<h3 id="lill-moment-title">发布说说</h3>' +
       '<textarea id="lill-moment-content" maxlength="2000" placeholder="这一刻的想法…"></textarea>' +
       '<div class="lill-moment-fields">' +
+        catSelectHtml +
         '<input id="lill-moment-location" type="text" maxlength="80" placeholder="位置（可选）">' +
         '<input id="lill-moment-mood" type="text" maxlength="40" placeholder="心情（可选）">' +
       '</div>' +
@@ -123,11 +137,13 @@
           });
           if (media && media.url) images.push(media.url);
         }
+        var catEl = document.getElementById('lill-moment-cat');
         await request('/api/v1/moments', {
           method: 'POST',
           body: JSON.stringify({
             content: content,
             images: images,
+            cat: catEl ? catEl.value : '',
             location: document.getElementById('lill-moment-location').value.trim(),
             mood: document.getElementById('lill-moment-mood').value.trim()
           })
@@ -166,6 +182,28 @@
     });
   }
 
+  function isNewMomentsPage() {
+    return !!document.querySelector('[data-bh-moments-page]');
+  }
+
+  function isMomentsRoute() {
+    return /^\/moments\/?$/.test(location.pathname);
+  }
+
+  function syncPage() {
+    if (isNewMomentsPage() || !isMomentsRoute()) return;
+    if (!me) {
+      var login = document.getElementById('lill-moment-login');
+      if (login) login.href = '/admin/login/?next=' + encodeURIComponent(location.pathname + location.search);
+      return;
+    }
+    if (['admin', 'editor', 'author'].includes(me.role)) {
+      setupPublishButton();
+      syncDeleteButtons();
+    }
+  }
+  window.lillMomentsSync = syncPage;
+
   document.addEventListener('click', async function (event) {
     var likeBtn = event.target.closest('[data-moment-like]');
     if (likeBtn) {
@@ -201,6 +239,7 @@
   });
 
   (async function init() {
+    if (isNewMomentsPage() || !isMomentsRoute()) return;
     me = await loadMe();
     if (!me) {
       injectStyles();
@@ -214,9 +253,6 @@
       }
       return;
     }
-    if (['admin', 'editor', 'author'].includes(me.role)) {
-      setupPublishButton();
-      syncDeleteButtons();
-    }
+    syncPage();
   })();
 })();

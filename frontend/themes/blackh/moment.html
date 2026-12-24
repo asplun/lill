@@ -1,0 +1,50 @@
+{include header}
+<script>document.body.classList.add('bh-inner','bh-moments');</script>
+<main id="main" class="bh-moment-detail" data-bh-moment-page data-moment-id="{$moment.id}">
+  <div class="md-wrap">
+    <header class="md-top">
+      <a class="md-back" href="/moments">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 4.6 6.2 10l5.3 5.4"></path><path d="M6.6 10h8.2"></path></svg>
+        <span>全部说说</span>
+      </a>
+      <div class="md-date" aria-hidden="true">
+        <span class="md-date__year">{$moment.created_at|date:'Y'}</span>
+        <span class="md-date__day">{$moment.created_at|date:'m.d'}</span>
+      </div>
+    </header>
+    <article class="md-sheet" data-md-card>
+      <div class="md-sheet__layout">
+        <aside class="md-meta">
+          <img class="md-avatar" src="{$moment.author_avatar|default:$theme.authorAvatar|default:'/themes/blackh/assets/samples/lead-sea-steps.jpg'}" alt="" width="36" height="36" loading="lazy" decoding="async">
+          <span class="md-author">{$moment.author|default:'薄荷'}</span>
+          {if $moment.location || $moment.mood}
+          <span class="md-place">{$moment.location}{if $moment.location && $moment.mood} · {/if}{$moment.mood}</span>
+          {/if}
+          <span class="md-like" aria-label="喜欢">喜欢 {$moment.likes|default:0}</span>
+        </aside>
+        <div class="md-content">
+          <div class="md-body">{$moment.content}</div>
+          {if $moment.images && $moment.images.length}
+          <div class="md-media md-media--more">
+            {loop $moment.images as $img}
+            <figure class="md-photo"><img src="{$img}" alt="" loading="lazy" decoding="async"></figure>
+            {/loop}
+          </div>
+          {/if}
+          <footer class="md-sheet__foot">
+            <time class="md-sheet__time">{$moment.created_at|date:'Y.m.d H:i'}</time>
+          </footer>
+        </div>
+      </div>
+    </article>
+    <section class="md-comments" aria-label="留言" data-md-comments-section>
+      <header class="md-comments__head">
+        <h2>留言</h2>
+        <span class="md-comments__count" data-md-comment-count>{$moment.comment_count|default:0}</span>
+      </header>
+      <div class="md-comment-list" data-md-comments></div>
+    </section>
+  </div>
+  <script type="module" src="/themes/blackh/pages.js?v=1.8.4"></script>
+</main>
+{include footer}

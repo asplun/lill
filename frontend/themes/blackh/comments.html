@@ -1,0 +1,92 @@
+<section id="comments" class="comments" aria-labelledby="comments-title">
+  <header class="comments__head">
+    <h2 class="comments__title" id="comments-title">{if $commentMeta && $commentMeta.total}{$commentMeta.total} 条留言{else}留言{/if}</h2>
+  </header>
+
+  {if $comments && $comments.length}
+  <ol class="comment-list">
+    {loop $comments as $comment}
+    <li class="comment" id="comment-{$comment.id}">
+      <div class="comment-body">
+        <div class="comment-author">
+          {if $comment.avatar}<img src="{$comment.avatar}" alt="" loading="lazy" decoding="async">{/if}
+          <span class="fn">{$comment.author_name|default:$comment.author}</span>
+        </div>
+        <p class="comment-meta">{$comment.created_at|date:'Y.m.d H:i'}</p>
+        <div class="comment-content">{$comment.content|nl2br}</div>
+        {if $commentAllowed}
+        <p class="comment-reply"><button type="button" class="bh-reply-btn" data-comment-id="{$comment.id}" data-comment-author="{$comment.author_name|default:$comment.author}">回复</button></p>
+        {/if}
+      </div>
+      {if $comment.replies && $comment.replies.length}
+      <ol class="comment-children">
+        {loop $comment.replies as $reply}
+        <li class="comment" id="comment-{$reply.id}">
+          <div class="comment-body">
+            <div class="comment-author">
+              {if $reply.avatar}<img src="{$reply.avatar}" alt="" loading="lazy" decoding="async">{/if}
+              <span class="fn">{$reply.author_name|default:$reply.author}</span>
+            </div>
+            <p class="comment-meta">{$reply.created_at|date:'Y.m.d H:i'}</p>
+            <div class="comment-content">{$reply.content|nl2br}</div>
+            {if $commentAllowed}
+            <p class="comment-reply"><button type="button" class="bh-reply-btn" data-comment-id="{$reply.id}" data-comment-author="{$reply.author_name|default:$reply.author}">回复</button></p>
+            {/if}
+          </div>
+        </li>
+        {/loop}
+      </ol>
+      {/if}
+    </li>
+    {/loop}
+  </ol>
+  {/if}
+
+  {if $commentMeta && $commentMeta.totalPages > 1}
+  <nav class="pager pager--comments" aria-label="评论分页">
+    {if $commentMeta.hasPrev}<a rel="prev" href="?commentPage={$commentMeta.page - 1}&amp;commentSort={$commentSort}#comments">上一页</a>{/if}
+    {loop $commentMeta.pages as $cp}
+      {if $cp == $commentMeta.page}<span aria-current="page">{$cp}</span>{else}<a href="?commentPage={$cp}&amp;commentSort={$commentSort}#comments">{$cp}</a>{/if}
+    {/loop}
+    {if $commentMeta.hasNext}<a rel="next" href="?commentPage={$commentMeta.page + 1}&amp;commentSort={$commentSort}#comments">下一页</a>{/if}
+  </nav>
+  {/if}
+
+  {if $commentAllowed}
+  <div class="respond">
+    <h3 class="respond__title" id="response">留下一条留言</h3>
+    <form class="comment-form lill-comment-form" data-post-id="{$post.id}">
+      <input type="hidden" name="parentId" value="">
+      <div class="comment-reply-target" hidden>
+        <span aria-live="polite"></span>
+        <button type="button" class="comment-cancel-reply">取消回复</button>
+      </div>
+      <div class="comment-form__row">
+        <label class="comment-form__field" for="author">
+          <span>称呼</span>
+          <input type="text" name="authorName" id="author" placeholder="怎么称呼你" required autocomplete="nickname" maxlength="50">
+        </label>
+        <label class="comment-form__field" for="mail">
+          <span>邮箱</span>
+          <input type="email" name="authorEmail" id="mail" placeholder="不会公开" autocomplete="email">
+        </label>
+        <label class="comment-form__field" for="url">
+          <span>网站</span>
+          <input type="url" name="authorUrl" id="url" placeholder="https://" autocomplete="url">
+        </label>
+      </div>
+      <label class="comment-form__field comment-form__field--full" for="textarea">
+        <span>留言</span>
+        <textarea name="content" id="textarea" rows="5" required placeholder="写点什么，安静一点也没关系。" maxlength="{$options.comment_max_length|default:2000}"></textarea>
+      </label>
+      <div class="comment-form__actions">
+        <button type="submit" class="glass-button">发送留言</button>
+        <span class="lill-comment-msg" role="status" aria-live="polite"></span>
+        <span class="comment-form__hint">邮箱只用来收回复，不会公开。</span>
+      </div>
+    </form>
+  </div>
+  {else}
+  <p class="comments__closed">评论已关闭。</p>
+  {/if}
+</section>

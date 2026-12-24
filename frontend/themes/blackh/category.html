@@ -1,0 +1,19 @@
+{include header}
+<script>document.body.classList.add('bh-inner');</script>
+<main id="main" class="paper-main paper-main--wide">
+  <header class="page-head">
+    <span class="page-head__watermark" aria-hidden="true">CATEGORY</span>
+    <div class="page-head__copy">
+      <h1 class="page-head__title">{$category.name|default:$page.title}</h1>
+    </div>
+  </header>
+  {if $posts && $posts.length}
+  <div class="bohe-card-grid">
+    {loop $posts as $post}{include post-card}{/loop}
+  </div>
+  {include pagination}
+  {else}
+  <div class="archive-empty"><p class="archive-empty__title">这里暂时没有内容。</p></div>
+  {/if}
+</main>
+{include footer}

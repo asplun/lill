@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>主题设置 · 薄荷 BOHE</title>
+  <link rel="icon" type="image/svg+xml" href="/themes/blackh/assets/bohe.svg">
+  <link rel="stylesheet" href="/themes/blackh/settings.css?v=1.4.4">
+</head>
+<body>
+  <div class="bh-set-shell">
+    <header class="bh-set-top">
+      <div class="bh-set-top__brand">
+        <img src="/themes/blackh/assets/brand/bohe-wordmark.svg" alt="BOHE" height="15">
+        <div class="bh-set-top__title">
+          <strong>薄荷 BOHE · 主题设置</strong>
+          <span id="set-version">lill 主题工作台</span>
+        </div>
+      </div>
+      <div class="bh-set-top__actions">
+        <a class="bh-btn bh-btn--ghost" href="/" target="_blank" rel="noopener">查看站点</a>
+        <a class="bh-btn bh-btn--ghost" href="/admin/">返回后台</a>
+        <button type="button" class="bh-btn bh-btn--ghost" id="set-export">导出配置</button>
+        <label class="bh-btn bh-btn--ghost">导入配置<input type="file" id="set-import" accept="application/json" hidden></label>
+        <button type="button" class="bh-btn bh-btn--ghost" id="set-reset">恢复默认</button>
+        <button type="button" class="bh-btn bh-btn--primary" id="set-save">保存设置</button>
+      </div>
+    </header>
+
+    <div class="bh-set-layout">
+      <aside class="bh-set-nav">
+        <p class="bh-set-nav__label">设置分组</p>
+        <nav id="set-nav" aria-label="主题设置分组"></nav>
+        <div class="bh-set-nav__foot">
+          <p>当前主题</p>
+          <strong>blackH · 薄荷 BOHE</strong>
+          <span>保存后前台约 2 秒内自动重新发布。</span>
+        </div>
+      </aside>
+      <main class="bh-set-main" id="set-main">
+        <div class="bh-loading" id="set-loading">正在读取主题配置…</div>
+      </main>
+    </div>
+
+
+    <div class="bh-qr-modal" id="set-qr-modal" hidden>
+      <div class="bh-qr-modal__backdrop" data-qr-close></div>
+      <div class="bh-qr-modal__dialog" role="dialog" aria-modal="true" aria-label="扫码登录音乐平台">
+        <header class="bh-qr-modal__head">
+          <div><h3>扫码登录</h3><p>使用手机 App 扫码，登录凭证只保存在本服务端。</p></div>
+          <button type="button" class="bh-qr-modal__x" data-qr-close aria-label="关闭">&times;</button>
+        </header>
+        <div class="bh-qr-tabs" role="tablist" aria-label="选择音乐平台">
+          <button type="button" class="bh-qr-tab is-active" data-qr-platform="netease"><span>网易云</span><i class="bh-qr-dot"></i></button>
+          <button type="button" class="bh-qr-tab" data-qr-platform="tencent"><span>QQ 音乐</span><i class="bh-qr-dot"></i></button>
+          <button type="button" class="bh-qr-tab" data-qr-platform="kugou"><span>酷狗</span><i class="bh-qr-dot"></i></button>
+          <button type="button" class="bh-qr-tab" data-qr-platform="qishui"><span>汽水</span><i class="bh-qr-dot"></i></button>
+        </div>
+        <div class="bh-qr-edition" id="set-qr-edition" hidden>
+          <button type="button" class="is-active" data-qr-edition="lite">酷狗概念版 (lite)</button>
+          <button type="button" data-qr-edition="standard">酷狗正版 (standard)</button>
+        </div>
+        <div class="bh-qr-panel">
+          <div class="bh-qr-stage">
+            <div class="bh-qr-placeholder" id="set-qr-placeholder"><span class="bh-qr-spinner"></span><span>正在生成二维码…</span></div>
+            <img id="set-qr-image" alt="登录二维码" hidden>
+            <div class="bh-qr-overlay" id="set-qr-overlay" hidden></div>
+          </div>
+          <p class="bh-qr-instruction" id="set-qr-instruction">请使用手机 App 扫码</p>
+          <p class="bh-qr-status" id="set-qr-status">正在初始化…</p>
+          <p class="bh-qr-hint" id="set-qr-hint"></p>
+          <button type="button" class="bh-btn bh-btn--tiny" id="set-qr-refresh" style="margin-top:12px;">刷新二维码</button>
+        </div>
+        <div class="bh-qr-verify" id="set-qr-verify" hidden>
+          <div class="bh-qr-verify__head"><span>汽水安全验证</span><button type="button" id="set-qr-verify-close">关闭验证窗口</button></div>
+          <iframe id="set-qr-verify-frame" title="汽水安全验证" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads"></iframe>
+        </div>
+        <footer class="bh-qr-modal__foot"><button type="button" class="bh-btn bh-btn--ghost" data-qr-close>关闭</button></footer>
+      </div>
+    </div>
+
+    <div class="bh-toast" id="set-toast" role="status" aria-live="polite"></div>
+  </div>
+  <script src="/themes/blackh/settings.js?v=1.4.2"></script>
+</body>
+</html>

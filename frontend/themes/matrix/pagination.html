@@ -1,0 +1,15 @@
+{if $pagination && $pagination.totalPages > 1}
+<nav class="mx-pager" aria-label="文章分页">
+  {if $pagination.hasPrev}
+  <a class="mx-pager-btn" rel="prev" href="{$page.url}?page={$pagination.page - 1}{if $page.query.q}&amp;q={$page.query.q|urlencode}{/if}">上一页</a>
+  {else}
+  <span class="mx-pager-btn is-disabled">上一页</span>
+  {/if}
+  <span class="mx-pager-info mx-mono">{$pagination.page} / {$pagination.totalPages}</span>
+  {if $pagination.hasNext}
+  <a class="mx-pager-btn" rel="next" href="{$page.url}?page={$pagination.page + 1}{if $page.query.q}&amp;q={$page.query.q|urlencode}{/if}">下一页</a>
+  {else}
+  <span class="mx-pager-btn is-disabled">下一页</span>
+  {/if}
+</nav>
+{/if}

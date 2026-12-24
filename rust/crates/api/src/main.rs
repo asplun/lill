@@ -1,7 +1,11 @@
 mod admin_handlers;
 mod helpers;
+mod media;
+mod meting;
 mod moments;
 mod public_handlers;
+mod qishui_cdp;
+mod qr_login;
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
@@ -58,6 +62,29 @@ fn app(ctx: AppCtx) -> Router {
         .route(
             "/api/v1/options/public",
             get(public_handlers::options_public),
+        )
+        .route("/api/v1/meting", get(meting::meting_handler))
+        .route("/api/v1/media", get(media::media_list_handler))
+        .route("/api/v1/media/cover", get(media::media_cover_handler))
+        .route("/api/v1/media/reviews", get(media::media_reviews_handler))
+        .route("/api/v1/admin/meting/qr/create", post(qr_login::create_qr))
+        .route("/api/v1/admin/meting/qr/check", post(qr_login::check_qr))
+        .route("/api/v1/admin/meting/qr/status", get(qr_login::qr_status))
+        .route(
+            "/api/v1/admin/meting/qr/refresh",
+            post(qr_login::qr_refresh),
+        )
+        .route(
+            "/api/v1/admin/meting/qr/qishui/verify/start",
+            post(qr_login::qishui_verify_start),
+        )
+        .route(
+            "/api/v1/admin/meting/qr/qishui/verify/request",
+            post(qr_login::qishui_verify_request),
+        )
+        .route(
+            "/api/v1/admin/meting/qr/qishui/verify/complete",
+            post(qr_login::qishui_verify_complete),
         )
         .route(
             "/api/v1/comments",
@@ -362,6 +389,7 @@ async fn main() -> anyhow::Result<()> {
         .init();
     let cfg = Config::load()?;
     let ctx = AppCtx::open(cfg.clone())?;
+    qr_login::spawn_cookie_monitor(ctx.clone());
     let listener = tokio::net::TcpListener::bind((cfg.host.as_str(), cfg.port)).await?;
     tracing::info!("lill-api listening on http://{}:{}", cfg.host, cfg.port);
     axum::serve(listener, app(ctx)).await?;

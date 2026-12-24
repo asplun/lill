@@ -1,0 +1,11 @@
+<a class="bohe-photo-card" href="{$post.url}">
+  <img class="bohe-photo-card__img" src="{$post.cover_image|default:'/themes/blackh/assets/samples/fallback-mist.jpg'}" alt="{$post.title}" loading="lazy" decoding="async">
+  <span class="bohe-photo-card__badge">
+    <span class="bohe-photo-card__cat">{$post.category_name|default:'随笔'}</span>
+    <span class="bohe-photo-card__date">{$post.published_at|date:'Y.m.d'}</span>
+  </span>
+  <span class="bohe-photo-card__veil">
+    <span class="bohe-photo-card__title">{$post.title}</span>
+    {if $post.excerpt}<span class="bohe-photo-card__excerpt">{$post.excerpt|truncate:84}</span>{/if}
+  </span>
+</a>

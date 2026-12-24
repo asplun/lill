@@ -44,6 +44,12 @@ fn row_post_summary(
     } else {
         String::new()
     };
+    let fields_raw: String = row
+        .get::<_, Option<String>>("fields")
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| "{}".into());
+    let theme_fields: Value = serde_json::from_str(&fields_raw).unwrap_or_else(|_| json!({}));
     let mut post = json!({
         "id": id,
         "title": title,
@@ -63,11 +69,11 @@ fn row_post_summary(
         "author_nickname": row.get::<_, Option<String>>("author_nickname").unwrap_or(None),
         "category_name": row.get::<_, Option<String>>("category_name").unwrap_or(None),
         "category_slug": category_slug,
-        "theme_fields": {},
-        "fields": "{}",
+        "theme_fields": theme_fields,
+        "fields": fields_raw,
     });
     if include_html && let Some(h) = html_content {
-        post["html_content"] = json!(h);
+        post["html_content"] = json!(crate::util::sanitize_html(&h));
     }
     decorate_post(&mut post, category_slug.as_deref(), opts);
     Ok(post)
@@ -250,7 +256,7 @@ pub fn list_posts(conn: &Connection, data: &PublicData, q: &ListQuery) -> (Vec<V
         r#"
         SELECT p.id, p.title, p.slug, p.type, p.content, COALESCE(p.html_content,'') AS html_content,
                p.excerpt, p.excerpt_auto, p.cover_image, p.view_count, p.likes, p.sticky,
-               p.published_at, p.created_at, p.category_id,
+               p.published_at, p.created_at, p.category_id, p.fields,
                u.nickname AS author_nickname, c.name AS category_name, c.slug AS category_slug,
                (SELECT COUNT(*) FROM comments cm WHERE cm.post_id=p.id AND cm.status='approved') AS comment_count
         FROM posts p LEFT JOIN users u ON p.author_id=u.id LEFT JOIN categories c ON p.category_id=c.id
@@ -277,6 +283,61 @@ pub fn list_posts(conn: &Connection, data: &PublicData, q: &ListQuery) -> (Vec<V
     (items, page_meta(total, page, page_size, true))
 }
 
+pub fn public_moment(conn: &Connection, id: &str) -> Option<Value> {
+    let sql = r#"
+        SELECT m.id, m.content, m.images, m.location, m.mood, m.cat, m.author_id, m.likes, m.created_at, m.updated_at,
+               COALESCE(u.nickname, u.username, '匿名') AS author, u.avatar AS author_avatar,
+               (SELECT COUNT(*) FROM moment_comments mc WHERE mc.moment_id=m.id AND mc.status='approved') AS comment_count
+        FROM moments m LEFT JOIN users u ON m.author_id=u.id
+        WHERE m.id=?1 AND m.status='published' AND m.visibility='public'
+        LIMIT 1
+    "#;
+    conn.query_row(sql, [id], |r| {
+        let images_raw: Option<String> = r.get("images").unwrap_or(None);
+        let images: Value = images_raw
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_else(|| json!([]));
+        Ok(json!({
+            "id": r.get::<_, String>("id")?,
+            "content": r.get::<_, String>("content")?,
+            "images": images,
+            "location": r.get::<_, Option<String>>("location")?,
+            "mood": r.get::<_, Option<String>>("mood")?,
+            "cat": r.get::<_, Option<String>>("cat")?.unwrap_or_default(),
+            "author_id": r.get::<_, Option<String>>("author_id")?,
+            "author": r.get::<_, String>("author")?,
+            "author_avatar": r.get::<_, Option<String>>("author_avatar")?,
+            "likes": r.get::<_, Option<i64>>("likes")?.unwrap_or(0),
+            "comment_count": r.get::<_, Option<i64>>("comment_count")?.unwrap_or(0),
+            "created_at": r.get::<_, Option<String>>("created_at")?,
+            "updated_at": r.get::<_, Option<String>>("updated_at")?,
+        }))
+    })
+    .optional()
+    .ok()
+    .flatten()
+}
+
+pub fn public_moment_comments(conn: &Connection, id: &str) -> Vec<Value> {
+    let mut items = Vec::new();
+    if let Ok(mut stmt) = conn.prepare("SELECT c.id,c.content,c.author_name,c.created_at,c.likes,u.nickname,u.avatar FROM moment_comments c LEFT JOIN users u ON u.id=c.user_id WHERE c.moment_id=?1 AND c.status='approved' ORDER BY c.created_at ASC, c.id ASC")
+        && let Ok(rows) = stmt.query_map([id], |r| Ok(json!({
+            "id": r.get::<_, String>(0)?,
+            "content": r.get::<_, String>(1)?,
+            "author": r.get::<_, Option<String>>(5)?.or_else(|| r.get::<_, Option<String>>(2).ok().flatten()).unwrap_or_else(|| "匿名".into()),
+            "author_name": r.get::<_, Option<String>>(2)?,
+            "avatar": r.get::<_, Option<String>>(6)?,
+            "created_at": r.get::<_, Option<String>>(3)?,
+            "likes": r.get::<_, Option<i64>>(4)?.unwrap_or(0),
+        })))
+    {
+        for row in rows.flatten() {
+            items.push(row);
+        }
+    }
+    items
+}
+
 pub fn list_archive_posts(
     conn: &Connection,
     data: &PublicData,
@@ -292,7 +353,7 @@ pub fn list_archive_posts(
     let sql = format!(
         r#"
         SELECT p.id, p.title, p.slug, p.type, p.content, p.html_content, p.excerpt, p.excerpt_auto,
-               p.cover_image, p.view_count, p.likes, p.sticky, p.published_at, p.created_at, p.category_id,
+               p.cover_image, p.view_count, p.likes, p.sticky, p.published_at, p.created_at, p.category_id, p.fields,
                u.nickname AS author_nickname, c.name AS category_name, c.slug AS category_slug,
                (SELECT COUNT(*) FROM comments cm WHERE cm.post_id=p.id AND cm.status='approved') AS comment_count
         FROM posts p LEFT JOIN users u ON p.author_id=u.id LEFT JOIN categories c ON p.category_id=c.id
@@ -431,7 +492,7 @@ pub fn navigation_items(
 ) -> Vec<Value> {
     let mut out = Vec::new();
     out.push(json!({"key":"index","title":"首页","url":"/","type":"index","slug":"","active": page_type == "index"}));
-    out.push(json!({"key":"moments","title":"说说","url":"/moments","type":"moments","slug":"","active": page_type == "moments"}));
+    out.push(json!({"key":"moments","title":"说说","url":"/moments","type":"moments","slug":"","active": page_type == "moments" || page_type == "moment"}));
     for c in cats {
         out.push(json!({
             "key": format!("category:{}", c["id"].as_str().unwrap_or("")),
@@ -477,11 +538,63 @@ fn reading_time(html: &str) -> i64 {
     ((cjk as f64 + latin as f64 * 1.5) / 300.0).round().max(1.0) as i64
 }
 
+pub fn unlock_token(stored_password: &str, post_id: &str) -> String {
+    use sha2::{Digest, Sha256};
+    hex::encode(Sha256::digest(
+        format!("{}:{}", stored_password, post_id).as_bytes(),
+    ))
+}
+
+fn cookie_value<'a>(cookie_header: &'a str, name: &str) -> Option<&'a str> {
+    for part in cookie_header.split(';') {
+        let part = part.trim();
+        if let Some((key, value)) = part.split_once('=')
+            && key.trim() == name
+        {
+            return Some(value.trim());
+        }
+    }
+    None
+}
+
+pub fn post_is_unlocked(
+    conn: &Connection,
+    post_id: &str,
+    cookie_header: Option<&str>,
+) -> bool {
+    let stored: Option<String> = conn
+        .query_row(
+            "SELECT password FROM posts WHERE id=?1",
+            [post_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .ok()
+        .flatten();
+    let Some(stored) = stored.filter(|p| !p.is_empty()) else {
+        return true;
+    };
+    let Some(cookie) = cookie_header else {
+        return false;
+    };
+    let expected = unlock_token(&stored, post_id);
+    let Some(actual) = cookie_value(cookie, &format!("lill_post_{}", post_id)) else {
+        return false;
+    };
+    expected.len() == actual.len()
+        && expected
+            .bytes()
+            .zip(actual.bytes())
+            .fold(0u8, |acc, (a, b)| acc | (a ^ b))
+            == 0
+}
+
 pub fn get_post_detail(
     conn: &Connection,
     data: &PublicData,
     kind: &str,
     slug: &str,
+    unlocked: bool,
 ) -> Option<Value> {
     let sql = r#"
         SELECT p.id, p.title, p.slug, p.content, COALESCE(p.html_content,'') AS html_content, p.excerpt, p.excerpt_auto,
@@ -499,11 +612,17 @@ pub fn get_post_detail(
     let mut rows = stmt.query(params![slug, kind]).ok()?;
     let row = rows.next().ok()??;
     let password: Option<String> = row.get("password").unwrap_or(None);
+    let detail_fields_raw: String = row
+        .get::<_, Option<String>>("fields")
+        .unwrap_or(None)
+        .unwrap_or_else(|| "{}".into());
+    let detail_theme_fields: Value =
+        serde_json::from_str(&detail_fields_raw).unwrap_or_else(|_| json!({}));
     let mut post = json!({
         "id": row.get::<_, String>("id").ok()?,
         "title": row.get::<_, String>("title").ok()?,
         "slug": row.get::<_, String>("slug").ok()?,
-        "html_content": row.get::<_, String>("html_content").unwrap_or_default(),
+        "html_content": crate::util::sanitize_html(&row.get::<_, String>("html_content").unwrap_or_default()),
         "excerpt": row.get::<_, Option<String>>("excerpt").unwrap_or(None),
         "cover_image": row.get::<_, Option<String>>("cover_image").unwrap_or(None),
         "type": row.get::<_, Option<String>>("type").unwrap_or(None).unwrap_or_else(|| kind.into()),
@@ -524,12 +643,11 @@ pub fn get_post_detail(
         "category_name": row.get::<_, Option<String>>("category_name").unwrap_or(None),
         "category_slug": row.get::<_, Option<String>>("category_slug").unwrap_or(None),
         "template": row.get::<_, Option<String>>("template").unwrap_or(None).unwrap_or_default(),
-        "fields": row.get::<_, Option<String>>("fields").unwrap_or(None).unwrap_or_else(|| "{}".into()),
-        "theme_fields": {},
+        "fields": detail_fields_raw,
+        "theme_fields": detail_theme_fields,
         "password": password.clone().unwrap_or_default(),
     });
-    if let Some(pw) = password.filter(|p| !p.is_empty()) {
-        let _ = pw;
+    if let Some(_pw) = password.filter(|p| !p.is_empty()).filter(|_| !unlocked) {
         return Some(json!({
             "id": post["id"], "title": post["title"], "slug": post["slug"], "passwordRequired": true,
             "type": post["type"], "url": post["url"].clone(),
@@ -598,25 +716,35 @@ pub fn get_post_detail(
 }
 
 pub fn public_moments(conn: &Connection, page: i64, page_size: i64) -> (Vec<Value>, Value) {
+    public_moments_filtered(conn, page, page_size, None)
+}
+
+pub fn public_moments_filtered(
+    conn: &Connection,
+    page: i64,
+    page_size: i64,
+    cat: Option<&str>,
+) -> (Vec<Value>, Value) {
     let (page, page_size, offset) = bounded_pagination(Some(page), Some(page_size), 20, 100);
+    let cat_param = cat.map(str::trim).filter(|s| !s.is_empty());
     let total: i64 = conn
         .query_row(
-            "SELECT COUNT(*) FROM moments WHERE status='published' AND visibility='public'",
-            [],
+            "SELECT COUNT(*) FROM moments WHERE status='published' AND visibility='public' AND (?1 IS NULL OR COALESCE(cat,'') = ?1)",
+            params![cat_param],
             |r| r.get(0),
         )
         .unwrap_or(0);
     let sql = r#"
-        SELECT m.id, m.content, m.images, m.location, m.mood, m.author_id, m.likes, m.created_at, m.updated_at,
+        SELECT m.id, m.content, m.images, m.location, m.mood, m.cat, m.author_id, m.likes, m.created_at, m.updated_at,
                COALESCE(u.nickname, u.username, '匿名') AS author, u.avatar AS author_avatar,
                (SELECT COUNT(*) FROM moment_comments mc WHERE mc.moment_id=m.id AND mc.status='approved') AS comment_count
         FROM moments m LEFT JOIN users u ON m.author_id=u.id
-        WHERE m.status='published' AND m.visibility='public'
+        WHERE m.status='published' AND m.visibility='public' AND (?3 IS NULL OR COALESCE(m.cat,'') = ?3)
         ORDER BY m.created_at DESC, m.id DESC LIMIT ?1 OFFSET ?2
     "#;
     let mut items = Vec::new();
     if let Ok(mut stmt) = conn.prepare(sql)
-        && let Ok(rows) = stmt.query_map(params![page_size, offset], |r| {
+        && let Ok(rows) = stmt.query_map(params![page_size, offset, cat_param], |r| {
             let images_raw: Option<String> = r.get("images").unwrap_or(None);
             let images: Value = images_raw
                 .and_then(|s| serde_json::from_str(&s).ok())
@@ -627,6 +755,7 @@ pub fn public_moments(conn: &Connection, page: i64, page_size: i64) -> (Vec<Valu
                 "images": images,
                 "location": r.get::<_, Option<String>>("location")?,
                 "mood": r.get::<_, Option<String>>("mood")?,
+                "cat": r.get::<_, Option<String>>("cat")?.unwrap_or_default(),
                 "author_id": r.get::<_, Option<String>>("author_id")?,
                 "author": r.get::<_, String>("author")?,
                 "author_avatar": r.get::<_, Option<String>>("author_avatar")?,

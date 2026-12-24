@@ -1,0 +1,82 @@
+{include header}
+<script>document.body.classList.add('bh-inner');</script>
+<main id="main" class="paper-main paper-main--wide bh-media-page">
+  <section
+    class="bh-media-stage is-bangumi"
+    data-bh-duo="bangumi"
+    data-default-group="{$theme.mediaDefaultGroup|default:'cat'}"
+    data-grid-cols="{$theme.mediaGridColumns|default:'7'}"
+    data-duo-motion="{$theme.mediaDuoMotion|default:'grand'}"
+  >
+    <header class="page-head bh-media-head">
+      <span class="page-head__watermark" aria-hidden="true">BANGUMI</span>
+      <div class="page-head__copy">
+        <h1 class="page-head__title">{$theme.bangumiPageTitle|default:'番剧'}</h1>
+      </div>
+      <div class="bh-media-head__meta" data-duo-meta>
+        <span class="bh-media-total" data-duo-total></span>
+        <button type="button" class="bh-media-refresh" data-duo-refresh aria-label="刷新番剧数据" title="刷新数据">
+          <svg class="bohe-icon" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16.5 10a6.5 6.5 0 1 1-1.6-4.3"></path>
+            <path d="M16.5 3.8v3.6h-3.6"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="bh-media-controls" data-duo-controls>
+      <div class="bh-media-seg bh-media-seg--type" role="tablist" aria-label="分类筛选" data-duo-types>
+        <button type="button" class="bh-media-tab is-active" data-type="all" role="tab" aria-selected="true">全部</button>
+        <button type="button" class="bh-media-tab" data-type="anime" role="tab" aria-selected="false">
+          <svg class="bohe-icon" viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="13" height="9.5" rx="2.2"></rect><path d="M6.2 2.4L9 4.5l2.8-2.1M7.6 8v2.8l2.6-1.4z"></path></svg>
+          <span>番剧</span>
+        </button>
+        <button type="button" class="bh-media-tab" data-type="drama" role="tab" aria-selected="false">
+          <svg class="bohe-icon" viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="11" rx="2.2"></rect><path d="M7.5 6.8l3.8 2.2-3.8 2.2z"></path></svg>
+          <span>国创 · 追剧</span>
+        </button>
+      </div>
+
+      <span class="bh-media-sep" aria-hidden="true"></span>
+
+      <div class="bh-media-seg bh-media-seg--status" role="tablist" aria-label="进度筛选" data-duo-statuses>
+        <button type="button" class="bh-media-tab is-active" data-status="all" role="tab" aria-selected="true">全部</button>
+        <button type="button" class="bh-media-tab" data-status="doing" role="tab" aria-selected="false">在看</button>
+        <button type="button" class="bh-media-tab" data-status="done" role="tab" aria-selected="false">看过</button>
+        <button type="button" class="bh-media-tab" data-status="mark" role="tab" aria-selected="false">想看</button>
+      </div>
+
+      <div class="bh-media-tools">
+        <label class="bh-media-search">
+          <svg class="bohe-icon" viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="9" r="5.2"></circle>
+            <path d="M13 13l3.6 3.6"></path>
+          </svg>
+          <input type="search" placeholder="搜索番名、标签、进度…" data-duo-search autocomplete="off">
+        </label>
+
+        <div class="bh-media-seg bh-media-seg--group" role="group" aria-label="分组方式" data-duo-group>
+          <button type="button" class="bh-media-tab is-active" data-group="cat" aria-pressed="true">分类</button>
+          <button type="button" class="bh-media-tab" data-group="year" aria-pressed="false">按年</button>
+          <button type="button" class="bh-media-tab" data-group="month" aria-pressed="false">按月</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bh-media-shelf" data-duo-shelf aria-live="polite">
+      <div class="bh-media-grid bh-media-grid--skeleton" aria-hidden="true">
+        <div class="bh-mskel"><div class="bh-mskel__poster"></div><div class="bh-mskel__line"></div><div class="bh-mskel__line is-short"></div></div>
+        <div class="bh-mskel"><div class="bh-mskel__poster"></div><div class="bh-mskel__line"></div><div class="bh-mskel__line is-short"></div></div>
+        <div class="bh-mskel"><div class="bh-mskel__poster"></div><div class="bh-mskel__line"></div><div class="bh-mskel__line is-short"></div></div>
+        <div class="bh-mskel"><div class="bh-mskel__poster"></div><div class="bh-mskel__line"></div><div class="bh-mskel__line is-short"></div></div>
+        <div class="bh-mskel"><div class="bh-mskel__poster"></div><div class="bh-mskel__line"></div><div class="bh-mskel__line is-short"></div></div>
+        <div class="bh-mskel"><div class="bh-mskel__poster"></div><div class="bh-mskel__line"></div><div class="bh-mskel__line is-short"></div></div>
+        <div class="bh-mskel"><div class="bh-mskel__poster"></div><div class="bh-mskel__line"></div><div class="bh-mskel__line is-short"></div></div>
+      </div>
+    </div>
+  </section>
+
+  {include comments}
+  <script defer src="/themes/blackh/assets/js/media-duo.js?v=3.2.2"></script>
+</main>
+{include footer}

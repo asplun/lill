@@ -1,0 +1,37 @@
+<nav class="mx-list-menu" data-mx-list-menu data-mx-list-menu-raw="{$theme.listMenuItems}" data-mx-page-type="{$page.type}" data-mx-current-cat="{$page.slug|default:''}" aria-label="文章列表菜单">
+  <!-- 默认态（对照 TriM3 home-menu）：支持首页原地无刷新加载各模板页 -->
+  <div class="mx-list-menu-inner" data-mx-menu-default{if $page.type == 'category' || $page.type == 'moments'} hidden{/if}>
+    <a class="mx-menu-item{if $page.type == 'index'} is-active{/if}" href="/" data-mx-tab="home" data-mx-mode="home"{if $page.type == 'index'} aria-current="page"{/if}>首页</a>
+    <a class="mx-menu-item is-posts{if $page.type == 'category'} is-active{/if}" href="{$theme.articlesPageUrl|default:'/page/articles'}" data-mx-tab="posts" data-mx-mode="posts">文章</a>
+    <a class="mx-menu-item{if $page.type == 'moments' || $page.type == 'moment'} is-active{/if}" href="{$theme.momentsPageUrl|default:'/moments'}" data-mx-tab="moments" data-mx-mode="template"{if $page.type == 'moments'} aria-current="page"{/if}>说说</a>
+    <a class="mx-menu-item" href="{$theme.galleryPageUrl|default:'/page/gallery'}" data-mx-mode="template">相册</a>
+    <a class="mx-menu-item" href="{$theme.videosPageUrl|default:'/page/videos'}" data-mx-mode="template">视频</a>
+    <a class="mx-menu-item" href="{$theme.musicPageUrl|default:'/page/music'}" data-mx-mode="template">音乐</a>
+    <a class="mx-menu-item" href="{$theme.doubanPageUrl|default:'/page/douban'}" data-mx-mode="template">豆瓣</a>
+    <a class="mx-menu-item" href="{$theme.bangumiPageUrl|default:'/page/bilibili'}" data-mx-mode="template">番剧</a>
+    <a class="mx-menu-item" href="{$theme.friendsPageUrl|default:'/page/friends'}" data-mx-mode="template">友链</a>
+    <a class="mx-menu-item{if $page.type == 'archive'} is-active{/if}" href="{$theme.archivePageUrl|default:'/archive'}" data-mx-tab="archive" data-mx-mode="template"{if $page.type == 'archive'} aria-current="page"{/if}>归档</a>
+  </div>
+
+  <!-- 说说分类态（对照 TriM3 home-menu data-menu-moments）：首页 + 说说(高亮) + 说说分类列表与计数徽标 -->
+  <div class="mx-list-menu-inner" data-menu-moments{if $page.type != 'moments'} hidden{/if}>
+    <a class="mx-menu-item" href="/" data-mx-tab="home" data-mx-mode="home">首页</a>
+    <a class="mx-menu-item{if !$page.query.cat} is-active is-posts{/if}" href="{$theme.momentsPageUrl|default:'/moments'}" data-mx-mode="template" data-mx-moments-all>说说</a>
+    {loop $momentCategories as $mc}
+    <a class="mx-menu-item{if $page.query.cat == $mc.slug} is-active{/if}" href="{$theme.momentsPageUrl|default:'/moments'}?cat={$mc.slug|urlencode}" data-mx-mode="template" data-mx-moments-cat="{$mc.slug}"{if $page.query.cat == $mc.slug} aria-current="page"{/if}>{$mc.name}{if $mc.count > 0}<span class="mx-menu-count mx-mono">{$mc.count}</span>{/if}</a>
+    {/loop}
+  </div>
+
+  <!-- 分类态（对照 TriM3 home-menu data-menu-posts）：首页 + 文章(高亮) + 分类列表与计数徽标 -->
+  {if $sidebar.categories && $sidebar.categories.length}
+  <div class="mx-list-menu-inner" data-mx-menu-posts{if $page.type != 'category'} hidden{/if}>
+    <a class="mx-menu-item" href="/" data-mx-tab="home">首页</a>
+    <a class="mx-menu-item is-posts{if $page.type != 'category'} is-active{/if}" href="/page/articles" data-mx-tab="posts">文章</a>
+    {loop $sidebar.categories as $cat}
+      {if $cat.post_count > 0}
+      <a class="mx-menu-item{if $page.type == 'category' && $page.slug == $cat.slug} is-active{/if}" href="{$cat.url}" data-mx-cat-tab="{$cat.slug}" data-mx-cat-name="{$cat.name}">{$cat.name}<span class="mx-menu-count mx-mono">{$cat.post_count}</span></a>
+      {/if}
+    {/loop}
+  </div>
+  {/if}
+</nav>

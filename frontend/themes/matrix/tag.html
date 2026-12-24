@@ -1,0 +1,24 @@
+{include header}
+<main class="mx-main" id="main-content" tabindex="-1">
+  <section class="mx-banner">
+    <div class="mx-banner-led">
+      <canvas class="mx-led-canvas" data-mx-led="TAG" data-mx-led-mode="banner" aria-hidden="true"></canvas>
+    </div>
+    <div class="mx-banner-bar">
+      <h1 class="mx-banner-title">{$page.title}</h1>
+      {if $pagination && $pagination.total}<span class="mx-mono mx-muted">{$pagination.total} 篇</span>{/if}
+    </div>
+  </section>
+
+  {if $posts}
+    <section class="mx-feed">
+      {loop $posts as $post}
+        {include post-card}
+      {/loop}
+    </section>
+    {include pagination}
+  {else}
+    <div class="mx-empty"><p>该标签下暂无文章。</p></div>
+  {/if}
+</main>
+{include footer}

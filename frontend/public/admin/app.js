@@ -537,19 +537,33 @@ window.mdToggleFullscreen = () => {
 };
 window.openPostEditor = (type = 'post', id) => showView('editor:' + type + ':' + (id || 'new'), signal => loadPostEditor(type, id, signal), true);
 
-const EDITOR_EVENTS = new Set(['content:change', 'save:before', 'save:after']);
-function createEditorBridge({ post = {}, type = 'post', pluginDir = '', fieldSchema = [], textarea, request = api } = {}) {
+const EDITOR_EVENTS = new Set(['content:change', 'field:change', 'save:before', 'save:after']);
+function readEditorFieldValue(field, input) {
+  return field.type === 'checkbox'
+    ? input.checked
+    : field.type === 'number'
+      ? (input.value.trim() === '' ? Number(field.default ?? 0) : Number(input.value))
+      : input.value;
+}
+function createEditorBridge({
+  post = {}, type = 'post', pluginDir = '', fieldSchema = [], fieldInputPrefix,
+  savedFields, textarea, titleInput, request = api,
+} = {}) {
   if (!textarea || typeof textarea !== 'object') throw new TypeError('编辑器桥接需要 textarea');
   const schema = new Map((Array.isArray(fieldSchema) ? fieldSchema : [])
     .filter(field => field && typeof field.key === 'string')
     .map(field => [field.key, field]));
-  const saved = post?.pluginFields?.[pluginDir];
-  const pluginFields = {};
+  const saved = savedFields !== undefined ? savedFields : post?.pluginFields?.[pluginDir];
+  const inputPrefix = fieldInputPrefix !== undefined
+    ? fieldInputPrefix
+    : (pluginDir ? 'pe-plugin-field-' + pluginDir + '-' : null);
+  const fieldInput = key => (inputPrefix ? document.getElementById(inputPrefix + key) : null);
+  const fieldValues = {};
   for (const field of schema.values()) {
     const value = saved && Object.hasOwn(saved, field.key)
       ? saved[field.key]
       : (field.default ?? (field.type === 'checkbox' ? false : field.type === 'number' ? 0 : field.type === 'select' ? field.options?.[0]?.value ?? '' : ''));
-    pluginFields[field.key] = value;
+    fieldValues[field.key] = value;
   }
   const listeners = new Map([...EDITOR_EVENTS].map(event => [event, []]));
   const notifyContentChange = () => {
@@ -568,26 +582,62 @@ function createEditorBridge({ post = {}, type = 'post', pluginDir = '', fieldSch
     notifyContentChange();
     return textarea.value;
   };
+  const getFields = () => ({ ...fieldValues });
+  const emitFieldChange = (key, value) => {
+    const detail = { key, value, fields: getFields() };
+    for (const handler of [...listeners.get('field:change')]) handler(detail);
+  };
+  const setField = (key, value) => {
+    if (!schema.has(key)) throw new Error('未声明的编辑器字段：' + key);
+    fieldValues[key] = value;
+    const input = fieldInput(key);
+    if (input) {
+      if (input.type === 'checkbox') input.checked = value === true;
+      else input.value = value == null ? '' : value;
+    }
+    emitFieldChange(key, value);
+    for (const handler of [...listeners.get('content:change')]) handler(getDocument());
+  };
   function getDocument() {
-    return { content: String(textarea.value || ''), pluginFields: { ...pluginFields }, type, postId: post?.id || null };
+    return {
+      content: String(textarea.value || ''),
+      fields: getFields(),
+      pluginFields: getFields(),
+      title: titleInput ? String(titleInput.value || '') : '',
+      type,
+      postId: post?.id || null,
+    };
   }
   const bridge = {
     getDocument,
     getContent: () => String(textarea.value || ''),
+    getTitle: () => (titleInput ? String(titleInput.value || '') : ''),
+    setTitle: value => { if (titleInput) titleInput.value = String(value ?? ''); },
     replaceContent: text => { textarea.value = String(text ?? ''); if (typeof textarea.setSelectionRange === 'function') textarea.setSelectionRange(0, textarea.value.length); notifyContentChange(); },
     insertText: text => applyText(String(text ?? ''), true),
     replaceSelection: text => applyText(String(text ?? ''), true),
-    getPluginFields: () => ({ ...pluginFields }),
-    setPluginField: (key, value) => {
-      if (!schema.has(key)) throw new Error('未知插件字段：' + key);
-      pluginFields[key] = value;
-      const input = pluginDir ? document.getElementById('pe-plugin-field-' + pluginDir + '-' + key) : null;
-      if (input) {
-        if (input.type === 'checkbox') input.checked = value === true;
-        else input.value = value;
-      }
-      for (const handler of listeners.get('content:change')) handler(getDocument());
+    getPluginFields: getFields,
+    setPluginField: setField,
+    getFields,
+    setField,
+    getThemeFields: getFields,
+    setThemeField: setField,
+    getField: key => fieldValues[key],
+    fieldChangedFromInput: key => {
+      const field = schema.get(key);
+      const input = fieldInput(key);
+      if (!field || !input) return;
+      const value = readEditorFieldValue(field, input);
+      fieldValues[key] = value;
+      emitFieldChange(key, value);
     },
+    syncFieldsFromDom: () => {
+      for (const [key, field] of schema) {
+        const input = fieldInput(key);
+        if (input) fieldValues[key] = readEditorFieldValue(field, input);
+      }
+    },
+    toast: (message, kind = 'success') => { try { toast(message, kind); } catch {} },
     on: (event, handler) => {
       if (!EDITOR_EVENTS.has(event)) throw new Error('不支持的编辑器事件：' + event);
       if (typeof handler !== 'function') throw new TypeError('编辑器事件监听器必须是函数');
@@ -606,7 +656,9 @@ function createEditorBridge({ post = {}, type = 'post', pluginDir = '', fieldSch
     async runSaveBefore(input = {}) {
       let state = {
         content: input.content === undefined ? String(textarea.value || '') : String(input.content),
-        pluginFields: { ...pluginFields },
+        fields: getFields(),
+        pluginFields: getFields(),
+        title: titleInput ? String(titleInput.value || '') : '',
         type,
         postId: post?.id || null,
       };
@@ -629,7 +681,7 @@ function createEditorBridge({ post = {}, type = 'post', pluginDir = '', fieldSch
 }
 
 function createEditorSlots(root = {}) {
-  const mounted = { toolbar: [], sidebar: [] };
+  const mounted = { toolbar: [], sidebar: [], main: [] };
   const slotRoot = (name) => {
     if (root && root[name]) return root[name];
     if (!root || typeof root.appendChild !== 'function') throw new TypeError('编辑器 slot 根节点无效');
@@ -661,10 +713,60 @@ function createEditorSlots(root = {}) {
   return {
     toolbar: createSlot('toolbar'),
     sidebar: createSlot('sidebar'),
+    main: createSlot('main'),
     clear() {
-      for (const name of ['toolbar', 'sidebar']) {
+      for (const name of ['toolbar', 'sidebar', 'main']) {
         for (const container of mounted[name].splice(0)) container.remove?.();
       }
+    },
+  };
+}
+
+async function loadThemeEditorExtension(theme, context = {}) {
+  const errors = [];
+  const cleanups = [];
+  const links = [];
+  const modules = Array.isArray(theme?.modules) ? theme.modules : [];
+  for (const module of modules) {
+    try {
+      for (const styleUrl of module.styles || []) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = styleUrl;
+        link.dataset.theme = theme?.id || '';
+        link.dataset.extension = module.id || '';
+        (document.head || document.body).appendChild(link);
+        links.push(link);
+      }
+      const loaded = await import(module.entry);
+      const activate = typeof loaded?.activate === 'function'
+        ? loaded.activate
+        : (typeof loaded?.default === 'function' ? loaded.default : null);
+      if (!activate) throw new Error('主题编辑器扩展未导出 activate');
+      const cleanup = await activate({
+        editor: context.editor,
+        slots: context.slots,
+        fields: context.fields || [],
+        theme: {
+          id: theme?.id || '',
+          name: theme?.name || '',
+          version: theme?.version || '',
+          apiVersion: theme?.apiVersion || 1,
+        },
+      });
+      if (typeof cleanup === 'function') cleanups.push(cleanup);
+    } catch (error) {
+      errors.push({ theme: theme?.id || '', extension: module.id, error });
+    }
+  }
+  return {
+    errors,
+    cleanups,
+    unload() {
+      for (const cleanup of cleanups.splice(0).reverse()) {
+        try { cleanup(); } catch {}
+      }
+      for (const link of links.splice(0)) link.remove?.();
     },
   };
 }
@@ -729,21 +831,27 @@ function editorFieldValue(field, current) {
     ? current[field.key]
     : (field.default ?? (field.type === 'checkbox' ? false : field.type === 'number' ? 0 : field.type === 'select' ? field.options?.[0]?.value ?? '' : ''));
 }
-function editorFieldHTML(field, id, value) {
+function editorFieldHTML(field, id, value, themeField = false) {
   const description = field.description ? '<div class="hint theme-editor-description">' + escape(field.description) + '</div>' : '';
+  const keyAttr = themeField && field.key ? ' data-theme-field-key="' + escape(field.key) + '"' : '';
   if (field.type === 'checkbox') {
-    return '<div class="theme-editor-field"><label class="check-line theme-editor-checkbox" for="' + escape(id) +
+    return '<div class="theme-editor-field"' + keyAttr + '><label class="check-line theme-editor-checkbox" for="' + escape(id) +
       '"><input id="' + escape(id) + '" type="checkbox"' + (value === true ? ' checked' : '') + '><span>' + escape(field.label) + '</span></label>' + description + '</div>';
   }
   let control;
   if (field.type === 'textarea') control = '<textarea id="' + escape(id) + '">' + escape(value) + '</textarea>';
-  else if (field.type === 'select') control = '<select id="' + escape(id) + '">' + (Array.isArray(field.options) ? field.options : []).map(option =>
-    '<option value="' + escape(option.value) + '"' + (String(option.value) === String(value) ? ' selected' : '') + '>' + escape(option.label) + '</option>').join('') + '</select>';
-  else {
+  else if (field.type === 'select') {
+    const options = Array.isArray(field.options) ? field.options : [];
+    const selected = options.find(option => String(option.value) === String(value));
+    const optionHint = selected?.description || '';
+    control = '<select id="' + escape(id) + '">' + options.map(option =>
+      '<option value="' + escape(option.value) + '"' + (String(option.value) === String(value) ? ' selected' : '') + '>' + escape(option.label) + '</option>').join('') + '</select>' +
+      (themeField ? '<div class="hint theme-editor-option-hint" id="' + escape(id) + '-hint"' + (optionHint ? '' : ' hidden') + '>' + escape(optionHint) + '</div>' : '');
+  } else {
     const type = ['number', 'url'].includes(field.type) ? field.type : 'text';
     control = '<input id="' + escape(id) + '" type="' + type + '"' + (type === 'number' ? ' step="any"' : '') + ' value="' + escape(value) + '">';
   }
-  return '<div class="form-group theme-editor-field"><label for="' + escape(id) + '">' + escape(field.label) + '</label>' + control + description + '</div>';
+  return '<div class="form-group theme-editor-field"' + keyAttr + '><label for="' + escape(id) + '">' + escape(field.label) + '</label>' + control + description + '</div>';
 }
 function renderPluginEditorFields(manifest, values) {
   const entries = Array.isArray(manifest?.extensions) ? manifest.extensions : [];
@@ -795,6 +903,7 @@ function renderPluginSidebarActions(manifest) {
 function cleanupEditorRuntime() {
   if (!currentEditorRuntime) return;
   try { currentEditorRuntime.extensionRuntime?.unload?.(); } catch {}
+  try { currentEditorRuntime.themeExtensionRuntime?.unload?.(); } catch {}
   try { currentEditorRuntime.slots?.clear?.(); } catch {}
   currentEditorRuntime = null;
 }
@@ -831,25 +940,76 @@ window.runEditorAction = async (plugin, action) => {
     else if (result.setPluginField) bridge.setPluginField(result.setPluginField.key, result.setPluginField.value);
   } catch (error) { toast(error.message, 'error'); }
 };
-function renderThemeEditorFields(fields, values) {
-  if (!Array.isArray(fields) || fields.length === 0) return '';
-  const saved = values && typeof values === 'object' && !Array.isArray(values) ? values : {};
-  const groups = new Map();
-  for (const field of fields) {
+function themeFieldValuesFromDom(fields) {
+  const values = {};
+  for (const field of fields || []) {
     if (!field || typeof field.key !== 'string') continue;
+    const input = document.getElementById('pe-theme-field-' + field.key);
+    if (!input) continue;
+    values[field.key] = field.type === 'checkbox' ? input.checked : input.value;
+  }
+  return values;
+}
+function themeFieldVisible(field, values) {
+  const cond = field && field.showWhen;
+  if (!cond || typeof cond !== 'object') return true;
+  const key = cond.key || cond.field;
+  if (!key) return true;
+  const current = String(values[key] ?? '');
+  if (Object.hasOwn(cond, 'equals')) return current === String(cond.equals);
+  if (Object.hasOwn(cond, 'notEquals')) return current !== String(cond.notEquals);
+  if (Array.isArray(cond.in)) return cond.in.map(String).includes(current);
+  return true;
+}
+function applyThemeFieldVisibility() {
+  if (!Array.isArray(currentEditorThemeFields)) return;
+  const values = themeFieldValuesFromDom(currentEditorThemeFields);
+  const visible = new Map();
+  for (const field of currentEditorThemeFields) {
+    if (!field || typeof field.key !== 'string') continue;
+    const show = themeFieldVisible(field, values);
+    visible.set(field.key, show);
+    const input = document.getElementById('pe-theme-field-' + field.key);
+    const wrapper = input?.closest('.theme-editor-field');
+    if (wrapper) wrapper.hidden = !show;
+    if (field.type === 'select' && input) {
+      const hint = document.getElementById('pe-theme-field-' + field.key + '-hint');
+      if (hint) {
+        const option = (Array.isArray(field.options) ? field.options : []).find(item => String(item.value) === String(input.value));
+        const text = option?.description || '';
+        hint.textContent = text;
+        hint.hidden = !text;
+      }
+    }
+  }
+  document.querySelectorAll('[data-theme-field-group]').forEach(section => {
+    const keys = (section.getAttribute('data-theme-field-keys') || '').split(',').filter(Boolean);
+    section.hidden = !keys.some(key => visible.get(key) !== false);
+  });
+}
+function renderThemeEditorFields(fields, values) {
+  if (!Array.isArray(fields) || fields.length === 0) return { quick: '', groups: '' };
+  const saved = values && typeof values === 'object' && !Array.isArray(values) ? values : {};
+  const usable = fields.filter(field => field && typeof field.key === 'string');
+  const quick = usable.filter(field => field.quick === true).map(field =>
+    editorFieldHTML(field, 'pe-theme-field-' + field.key, editorFieldValue(field, saved), true)).join('');
+  const groups = new Map();
+  for (const field of usable) {
+    if (field.quick === true) continue;
     const group = typeof field.group === 'string' && field.group.trim() ? field.group : '主题字段';
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group).push(field);
   }
-  return [...groups].map(([group, groupFields]) => {
-    const controls = groupFields.map(field => {
-      const id = 'pe-theme-field-' + field.key;
-      return editorFieldHTML(field, id, editorFieldValue(field, saved));
-    }).join('');
+  const grouped = [...groups].map(([group, groupFields]) => {
+    const controls = groupFields.map(field =>
+      editorFieldHTML(field, 'pe-theme-field-' + field.key, editorFieldValue(field, saved), true)).join('');
     if (!controls) return '';
-    return '<section class="side-box theme-editor-group" aria-label="' + escape(group) + '"><div class="side-box-title">' +
+    return '<section class="side-box theme-editor-group" data-theme-field-group="' + escape(group) +
+      '" data-theme-field-keys="' + escape(groupFields.map(field => field.key).join(',')) +
+      '" aria-label="' + escape(group) + '"><div class="side-box-title">' +
       escape(group) + '</div>' + controls + '</section>';
   }).join('');
+  return { quick, groups: grouped };
 }
 async function loadPostEditor(type, id, signal) {
   type = type || 'post';
@@ -869,9 +1029,11 @@ async function loadPostEditor(type, id, signal) {
   if (signal.aborted) return;
   currentEditorThemeFields = Array.isArray(editorFieldResponse?.fields) ? editorFieldResponse.fields : null;
   currentEditorPluginManifest = Array.isArray(editorPluginResponse?.extensions) ? editorPluginResponse : null;
-  const themeFieldsMarkup = currentEditorThemeFields === null
-    ? '<div class="side-box theme-editor-warning" role="status">主题字段加载失败，核心编辑器仍可使用；保存不会清除已保存的主题字段。</div>'
+  const themeFieldsRendered = currentEditorThemeFields === null
+    ? { quick: '', groups: '<div class="side-box theme-editor-warning" role="status">主题字段加载失败，核心编辑器仍可使用；保存不会清除已保存的主题字段。</div>' }
     : renderThemeEditorFields(currentEditorThemeFields, post?.themeFields);
+  const themeFieldsMarkup = themeFieldsRendered.groups;
+  const quickThemeFieldsMarkup = themeFieldsRendered.quick;
   const pluginFieldsMarkup = currentEditorPluginManifest
     ? renderPluginEditorFields(currentEditorPluginManifest, post?.pluginFields)
     : '<div class="side-box theme-editor-warning plugin-editor-warning" role="status">插件编辑扩展加载失败，核心编辑器仍可使用。</div>';
@@ -943,12 +1105,15 @@ async function loadPostEditor(type, id, signal) {
           <div class="form-group"><label>附加分类</label>${catExtrasBlock}</div>
           <div class="form-group"><label>标签（逗号分隔）</label><input id="pe-tags" value="${escape(tagStr)}" placeholder="tag1,tag2"></div>
         </div>`);
+  const themeFieldKeySet = new Set(Array.isArray(currentEditorThemeFields)
+    ? currentEditorThemeFields.map(field => field && field.key).filter(Boolean)
+    : []);
   const genericFields = (() => {
     try {
       const parsed = typeof post?.fields === 'string' ? JSON.parse(post.fields) : (post?.fields || {});
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
       return Object.fromEntries(Object.entries(parsed).filter(([key, value]) =>
-        !key.startsWith('_lill') && ['string', 'number', 'boolean'].includes(typeof value)));
+        !themeFieldKeySet.has(key) && !key.startsWith('_lill') && ['string', 'number', 'boolean'].includes(typeof value)));
     } catch { return {}; }
   })();
   const genericRows = Object.entries(genericFields).map(([key, value]) =>
@@ -1002,6 +1167,7 @@ async function loadPostEditor(type, id, signal) {
             <button type="button" class="tb" title="全屏编辑（Esc 退出）" onclick="mdToggleFullscreen()">全屏</button>
           </div>
         </div>
+        <div id="pe-editor-slot" class="editor-extension-slot editor-extension-slot-main"></div>
         <div class="editor-wrap" id="pe-wrap" data-mode="split">
           <div class="editor-pane"><textarea id="pe-content" placeholder="开始写作…支持 Markdown，Ctrl/Cmd+S 保存">${escape(post ? post.content : '')}</textarea></div>
           <div class="preview-pane" id="pe-preview"></div>
@@ -1011,6 +1177,7 @@ async function loadPostEditor(type, id, signal) {
       <aside class="editor-side">
         <div class="side-box">
           <div class="side-box-title">发布</div>
+          <div id="pe-theme-quick-slot">${quickThemeFieldsMarkup}</div>
           <div class="form-group"><label>状态</label><select id="pe-status">${statusOpts}</select></div>
           ${visibilityBox}
           <div class="form-group"><label for="pe-published-at">发布时间</label><input id="pe-published-at" type="datetime-local" step="1" value="${localDateTime(post?.published_at)}"><div class="hint">本地时间；留空在首次发布时使用当前时间，未来时间到点后自动公开。</div></div>
@@ -1020,6 +1187,7 @@ async function loadPostEditor(type, id, signal) {
           ${isPage ? '' : '<label class="check-line"><input type="checkbox" id="pe-sticky"' + (post && post.sticky ? ' checked' : '') + '> 置顶到首页</label>'}
           <div class="side-actions">${saveBtn}</div>
         </div>
+        ${themeFieldsMarkup}
         <div class="side-box">
           <div class="side-box-title">别名（URL）</div>
           <div class="form-group"><input id="pe-slug" value="${escape(post ? post.slug : '')}" placeholder="留空自动生成"><div class="hint" id="pe-slug-hint"></div></div>
@@ -1034,7 +1202,6 @@ async function loadPostEditor(type, id, signal) {
           ${tplGroup}
           ${isPage ? '<div class="form-group"><label for="pe-order">页面顺序</label><input id="pe-order" type="number" step="1" value="' + (post?.order || 0) + '"><div class="hint">数字越小越靠前</div></div>' : ''}
         </div>
-        ${themeFieldsMarkup}
           ${pluginFieldsMarkup}
           <div id="pe-plugin-sidebar-slot" class="plugin-editor-sidebar-slot">${pluginSidebarActionsMarkup}</div>
       </aside>
@@ -1049,30 +1216,60 @@ async function loadPostEditor(type, id, signal) {
   const syncExcerptMode = () => { excerptInput.disabled = excerptAuto.checked; };
   excerptAuto.addEventListener('change', syncExcerptMode);
   syncExcerptMode();
+  const themeEditorFields = Array.isArray(currentEditorThemeFields) ? currentEditorThemeFields : [];
+  const themeEditor = createEditorBridge({
+    post: post || {}, type, fieldSchema: themeEditorFields,
+    fieldInputPrefix: 'pe-theme-field-', savedFields: post?.themeFields || {},
+    textarea: ta, titleInput,
+  });
+  for (const field of themeEditorFields) {
+    if (!field || typeof field.key !== 'string') continue;
+    const input = document.getElementById('pe-theme-field-' + field.key);
+    if (!input) continue;
+    const onFieldChange = () => {
+      themeEditor.fieldChangedFromInput(field.key);
+      applyThemeFieldVisibility();
+    };
+    input.addEventListener('change', onFieldChange);
+    if (field.type !== 'checkbox' && field.type !== 'select') input.addEventListener('input', onFieldChange);
+  }
+  applyThemeFieldVisibility();
   const pluginEntries = currentEditorPluginManifest?.extensions || [];
   const pluginEditors = new Map(pluginEntries.map(entry => [entry.plugin, createEditorBridge({
     post: post || {}, type, pluginDir: entry.plugin, fieldSchema: entry.fields, textarea: ta,
   })]));
-  const baseEditor = createEditorBridge({ post: post || {}, type, pluginDir: '', fieldSchema: [], textarea: ta });
   const slots = createEditorSlots({
     toolbar: document.getElementById('pe-plugin-toolbar-slot'),
     sidebar: document.getElementById('pe-plugin-sidebar-slot'),
+    main: document.getElementById('pe-editor-slot'),
   });
   const runtime = {
-    type, postId: id || null, editor: baseEditor, editors: pluginEditors, slots, extensionRuntime: null,
+    type, postId: id || null, editor: themeEditor, themeEditor, editors: pluginEditors, slots,
+    extensionRuntime: null, themeExtensionRuntime: null,
     manifest: currentEditorPluginManifest,
     async runSaveBefore(content) {
-      let state = { content };
+      themeEditor.syncFieldsFromDom();
+      let state = await themeEditor.runSaveBefore({ content });
       for (const bridge of pluginEditors.values()) state = await bridge.runSaveBefore(state);
       return state;
     },
     emitSaveAfter(state) {
+      themeEditor.emitSaveAfter(state);
       for (const bridge of pluginEditors.values()) bridge.emitSaveAfter(state);
     },
   };
   currentEditorRuntime = runtime;
+  const themeExtensionManifest = editorPluginResponse?.theme || null;
+  if (themeExtensionManifest) {
+    loadThemeEditorExtension(themeExtensionManifest, {
+      editor: themeEditor, slots, fields: themeEditorFields,
+    }).then(themeExtensionRuntime => {
+      if (currentEditorRuntime === runtime) runtime.themeExtensionRuntime = themeExtensionRuntime;
+      else themeExtensionRuntime.unload?.();
+    }).catch(() => {});
+  }
   loadEditorExtensions(currentEditorPluginManifest, {
-    editor: baseEditor, editors: pluginEditors, slots,
+    editor: themeEditor, editors: pluginEditors, slots,
   }).then(extensionRuntime => {
     if (currentEditorRuntime === runtime) runtime.extensionRuntime = extensionRuntime;
     else extensionRuntime.unload?.();
@@ -1256,6 +1453,7 @@ window.savePost = async (type, id) => {
   try {
     if (runtime && runtime.type === type) {
       syncPluginEditorFields(runtime);
+      runtime.themeEditor?.syncFieldsFromDom?.();
       const before = await runtime.runSaveBefore(content);
       content = before.content;
       if (content !== document.getElementById('pe-content').value) runtime.editor.replaceContent(content);
@@ -1354,7 +1552,10 @@ window.savePost = async (type, id) => {
   try {
     if (id) await api('/admin/posts/' + id, { method: 'PUT', body });
     else await api('/admin/posts', { method: 'POST', body });
-    if (runtime && runtime.type === type) runtime.emitSaveAfter({ content, pluginFields: body.pluginFields || {}, type, postId: id || null });
+    if (runtime && runtime.type === type) runtime.emitSaveAfter({
+      content, fields: body.themeFields || {}, themeFields: body.themeFields || {},
+      pluginFields: body.pluginFields || {}, type, postId: id || null,
+    });
     try { localStorage.removeItem('lill:draft:' + type + ':' + (id || 'new')); } catch (e) {}
     if (id) api('/admin/posts/' + id + '/autosave', { method: 'DELETE' }).catch(() => {});
     toast(id ? '已更新' : '已保存');
@@ -2660,6 +2861,7 @@ async function renderSettings() {
     '<div class="form-group"><label>站点名称</label><input id="s1" value="' + escape(o.site_name || '') + '"></div>' +
     '<div class="form-group"><label>站点描述</label><input id="s2" value="' + escape(o.site_description || '') + '"></div>' +
     '<div class="form-group"><label>站点 URL</label><input id="s3" value="' + escape(o.site_url || '') + '"></div>' +
+    '<div class="form-group"><label>站点关键词</label><input id="s15" value="' + escape(o.site_keywords || '') + '" placeholder="用英文逗号分隔，用于 SEO meta keywords"><p class="form-hint">留空则不输出 keywords；主题设置里的 SEO 关键词优先。</p></div>' +
     '<div class="form-group"><label>每页文章数</label><input id="s4" type="number" value="' + escape(o.posts_per_page || '10') + '"></div>' +
     '<div class="form-group"><label>开放注册</label><select id="s6"><option value="false"' + (o.allow_register !== 'true' ? ' selected' : '') + '>关闭</option><option value="true"' + (o.allow_register === 'true' ? ' selected' : '') + '>开放</option></select></div>' +
     '<button class="btn btn-primary" onclick="saveSettings()">保存设置</button></div></div>';
@@ -2670,6 +2872,8 @@ async function renderSettings() {
     '<div class="form-group"><label>评论显示方式</label><select id="s9"><option value="threaded"' + (o.comment_display !== 'flat' ? ' selected' : '') + '>嵌套显示</option><option value="flat"' + (o.comment_display === 'flat' ? ' selected' : '') + '>平铺显示</option></select></div>' +
     '<div class="form-group"><label>评论关闭</label><select id="s10"><option value="false"' + (o.comments_disabled !== 'true' ? ' selected' : '') + '>开启评论</option><option value="true"' + (o.comments_disabled === 'true' ? ' selected' : '') + '>关闭评论</option></select></div>' +
     '<div class="form-group"><label>评论每页数量</label><input id="s11" type="number" value="' + escape(o.comments_per_page || '20') + '"></div>' +
+    '<div class="form-group"><label>评论排序</label><select id="s16"><option value="desc"' + (o.comment_order !== 'asc' ? ' selected' : '') + '>最新在前</option><option value="asc"' + (o.comment_order === 'asc' ? ' selected' : '') + '>最早在前</option></select></div>' +
+    '<div class="form-group"><label>评论最大长度</label><input id="s17" type="number" min="100" max="5000" step="100" value="' + escape(o.comment_max_length || '2000') + '"><p class="form-hint">单条评论最多字符数，范围 100–5000，默认 2000。</p></div>' +
     '<button class="btn btn-primary" onclick="saveSettings()">保存设置</button></div></div>';
   
   // 阅读设置
@@ -2677,6 +2881,7 @@ async function renderSettings() {
     '<div class="form-group"><label>摘要长度</label><input id="s12" type="number" value="' + escape(o.excerpt_length || '200') + '"></div>' +
     '<div class="form-group"><label>摘要截取方式</label><select id="s13"><option value="text"' + (o.excerpt_type !== 'html' ? ' selected' : '') + '>纯文本</option><option value="html"' + (o.excerpt_type === 'html' ? ' selected' : '') + '>HTML</option></select></div>' +
     '<div class="form-group"><label>文章列表排序</label><select id="s14"><option value="date"' + (o.posts_order !== 'title' ? ' selected' : '') + '>按日期</option><option value="title"' + (o.posts_order === 'title' ? ' selected' : '') + '>按标题</option></select></div>' +
+    '<div class="form-group"><label>RSS 输出条数</label><input id="s18" type="number" min="1" max="100" value="' + escape(o.feed_items || '20') + '"><p class="form-hint">Feed 中最多输出的文章条数，范围 1–100，默认 20。</p></div>' +
     '<button class="btn btn-primary" onclick="saveSettings()">保存设置</button></div></div>';
   
   // 永久链接设置（Typecho 风格：每种类型单选预设 + 自定义格式 + 实时预览）
@@ -2800,6 +3005,7 @@ window.saveSettings = async () => {
     { key: 'site_name', value: document.getElementById('s1') ? document.getElementById('s1').value : '' },
     { key: 'site_description', value: document.getElementById('s2') ? document.getElementById('s2').value : '' },
     { key: 'site_url', value: document.getElementById('s3') ? document.getElementById('s3').value : '' },
+    { key: 'site_keywords', value: document.getElementById('s15') ? document.getElementById('s15').value : '' },
     { key: 'posts_per_page', value: document.getElementById('s4') ? document.getElementById('s4').value : '' },
     { key: 'allow_register', value: document.getElementById('s6') ? document.getElementById('s6').value : '' },
     { key: 'comment_moderation', value: document.getElementById('s7') ? document.getElementById('s7').value : '' },
@@ -2808,9 +3014,12 @@ window.saveSettings = async () => {
     { key: 'comment_display', value: document.getElementById('s9') ? document.getElementById('s9').value : '' },
     { key: 'comments_disabled', value: document.getElementById('s10') ? document.getElementById('s10').value : '' },
     { key: 'comments_per_page', value: document.getElementById('s11') ? document.getElementById('s11').value : '' },
+    { key: 'comment_order', value: document.getElementById('s16') ? document.getElementById('s16').value : 'desc' },
+    { key: 'comment_max_length', value: document.getElementById('s17') ? document.getElementById('s17').value : '2000' },
     { key: 'excerpt_length', value: document.getElementById('s12') ? document.getElementById('s12').value : '' },
     { key: 'excerpt_type', value: document.getElementById('s13') ? document.getElementById('s13').value : '' },
     { key: 'posts_order', value: document.getElementById('s14') ? document.getElementById('s14').value : '' },
+    { key: 'feed_items', value: document.getElementById('s18') ? document.getElementById('s18').value : '20' },
     { key: 'category_prefix', value: permalinkPicked('category') },
     { key: 'tag_prefix', value: permalinkPicked('tag') },
     ...BUILTIN_PATHS.map(item => ({ key: item.key, value: document.getElementById(item.key)?.value.trim() || '' })),

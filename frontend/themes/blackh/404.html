@@ -1,0 +1,16 @@
+{include header}
+<script>document.body.classList.add('bh-inner');</script>
+<main id="main" class="paper-main paper-main--404">
+  <section class="notfound" aria-labelledby="notfound-title">
+    <p class="notfound__number" aria-hidden="true">404</p>
+    <h1 class="notfound__title" id="notfound-title">这一页，被水冲走了。</h1>
+    <p class="notfound__note">链接可能旧了，或者它从来没有存在过。换个词再找，也可以直接回首页。</p>
+    <form class="search-form search-form--center" method="get" action="{$theme.searchPageUrl|default:'/search'}" role="search">
+      <label class="sr-only" for="notfound-search">站内搜索</label>
+      <input class="search-form__input" id="notfound-search" type="search" name="q" placeholder="输入想找的关键词" autocomplete="off">
+      <button class="glass-button" type="submit">搜索</button>
+    </form>
+    <a class="glass-button glass-button--ghost" href="/">回到首页</a>
+  </section>
+</main>
+{include footer}

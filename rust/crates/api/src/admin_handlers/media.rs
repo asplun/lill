@@ -2,6 +2,23 @@ use super::*;
 
 use base64::Engine as _;
 
+fn allowed_media_ext(name: &str) -> Option<String> {
+    let ext = std::path::Path::new(name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())?;
+    const ALLOWED: &[&str] = &[
+        "jpg", "jpeg", "png", "gif", "webp", "avif", "bmp", "ico", "pdf", "zip", "mp3", "mp4",
+        "webm", "ogg", "wav", "m4a", "txt", "md", "woff", "woff2", "ttf", "otf",
+    ];
+    ALLOWED.contains(&ext.as_str()).then_some(ext)
+}
+
+fn can_edit_media(claims: &Claims, uploader_id: Option<&str>) -> bool {
+    ["admin", "editor"].contains(&claims.role.as_str())
+        || uploader_id == Some(claims.id.as_str())
+}
+
 // ─── Media (JSON base64 upload, matches admin SPA) ───
 fn media_item(row: &rusqlite::Row) -> rusqlite::Result<Value> {
     Ok(json!({
@@ -20,7 +37,12 @@ pub async fn admin_media_list(
     headers: HeaderMap,
     Query(query): QueryMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(
+        &ctx,
+        &headers,
+        false,
+        &["admin", "editor", "author", "contributor"],
+    )?;
     let conn = ctx.conn();
     let page = q(&query, "page")
         .and_then(|v| v.parse::<i64>().ok())
@@ -52,7 +74,12 @@ pub async fn admin_media_get(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(
+        &ctx,
+        &headers,
+        false,
+        &["admin", "editor", "author", "contributor"],
+    )?;
     let conn = ctx.conn();
     let item = conn
         .query_row("SELECT * FROM media WHERE id=?1", [&id], media_item)
@@ -90,19 +117,11 @@ pub async fn admin_media_upload(
     if bytes.len() > 20 * 1024 * 1024 {
         return Err(err(413, "文件过大"));
     }
-    let ext = std::path::Path::new(&name)
-        .extension()
-        .and_then(|e| e.to_str())
-        .filter(|e| e.len() <= 8 && e.chars().all(|c| c.is_ascii_alphanumeric()))
-        .unwrap_or("bin");
+    let ext = allowed_media_ext(&name).ok_or_else(|| err(400, "不支持上传该类型的文件"))?;
     let file_name = format!("{}.{}", uid(), ext);
-    let mime = as_str(body.get("mime"))
-        .filter(|m| !m.is_empty())
-        .unwrap_or_else(|| {
-            mime_guess::from_path(&name)
-                .first_or_octet_stream()
-                .to_string()
-        });
+    let mime = mime_guess::from_path(&file_name)
+        .first_or_octet_stream()
+        .to_string();
     let target = ctx.cfg.upload_dir.join(&file_name);
     std::fs::write(&target, &bytes).map_err(|e| err(500, e.to_string()))?;
     let url = format!("/uploads/{}", file_name);
@@ -128,7 +147,7 @@ pub async fn admin_media_update(
     Path(id): Path<String>,
     body: Bytes,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_role(
+    let claims = require_role(
         &ctx,
         &headers,
         true,
@@ -136,13 +155,20 @@ pub async fn admin_media_update(
     )?;
     let body = parse_body(&body)?;
     let conn = ctx.conn();
-    let exists: Option<String> = conn
-        .query_row("SELECT id FROM media WHERE id=?1", [&id], |r| r.get(0))
+    let exists: Option<(String, Option<String>)> = conn
+        .query_row(
+            "SELECT id, uploader_id FROM media WHERE id=?1",
+            [&id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
         .optional()
         .ok()
         .flatten();
-    if exists.is_none() {
+    let Some((_, uploader_id)) = exists else {
         return Err(err(404, "附件不存在"));
+    };
+    if !can_edit_media(&claims, uploader_id.as_deref()) {
+        return Err(err(403, "没有权限修改该附件"));
     }
     for key in ["name", "slug", "alt", "description"] {
         if let Some(v) = body.get(key).and_then(|v| v.as_str()) {
@@ -221,7 +247,7 @@ pub async fn admin_media_replace(
     Path(id): Path<String>,
     body: Bytes,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_role(
+    let claims = require_role(
         &ctx,
         &headers,
         true,
@@ -236,17 +262,29 @@ pub async fn admin_media_replace(
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(data_b64)
         .map_err(|_| err(400, "文件数据不是有效 Base64"))?;
+    if bytes.len() > 20 * 1024 * 1024 {
+        return Err(err(413, "文件过大"));
+    }
     let conn = ctx.conn();
-    let (path, name_old): (String, String) = conn
-        .query_row("SELECT path, name FROM media WHERE id=?1", [&id], |r| {
-            Ok((r.get(0)?, r.get(1)?))
-        })
+    let (path, name_old, uploader_id): (String, String, Option<String>) = conn
+        .query_row(
+            "SELECT path, name, uploader_id FROM media WHERE id=?1",
+            [&id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
         .optional()
         .ok()
         .flatten()
         .ok_or_else(|| err(404, "附件不存在"))?;
+    if !can_edit_media(&claims, uploader_id.as_deref()) {
+        return Err(err(403, "没有权限修改该附件"));
+    }
+    if allowed_media_ext(&path).is_none() {
+        return Err(err(400, "不允许替换该类型的附件"));
+    }
     let name = as_str(body.get("name")).unwrap_or(name_old);
-    let _ = std::fs::write(ctx.cfg.upload_dir.join(&path), &bytes);
+    std::fs::write(ctx.cfg.upload_dir.join(&path), &bytes)
+        .map_err(|e| err(500, e.to_string()))?;
     conn.execute(
         "UPDATE media SET name=?1, size=?2 WHERE id=?3",
         params![name, bytes.len() as i64, id],

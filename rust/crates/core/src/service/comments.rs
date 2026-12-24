@@ -35,6 +35,20 @@ pub fn comment_moderation_on(conn: &Connection) -> bool {
     v.as_deref() != Some("false")
 }
 
+pub fn comment_max_length(conn: &Connection) -> usize {
+    conn.query_row(
+        "SELECT value FROM options WHERE key='comment_max_length'",
+        [],
+        |r| r.get::<_, String>(0),
+    )
+    .optional()
+    .ok()
+    .flatten()
+    .and_then(|v| v.trim().parse::<usize>().ok())
+    .map(|v| v.clamp(100, 5000))
+    .unwrap_or(2000)
+}
+
 fn comment_row_json(row: &rusqlite::Row) -> rusqlite::Result<Value> {
     let nickname: Option<String> = row.get("nickname").unwrap_or(None);
     let author_name: Option<String> = row.get("author_name").unwrap_or(None);
@@ -46,7 +60,6 @@ fn comment_row_json(row: &rusqlite::Row) -> rusqlite::Result<Value> {
         "post_id": row.get::<_, String>("post_id")?,
         "author": nickname.or_else(|| author_name.clone()).unwrap_or_else(|| "匿名".into()),
         "author_name": author_name,
-        "author_email": row.get::<_, Option<String>>("author_email").unwrap_or(None),
         "author_url": row.get::<_, Option<String>>("author_url").unwrap_or(None),
         "avatar": row.get::<_, Option<String>>("avatar").unwrap_or(None),
         "created_at": row.get::<_, Option<String>>("created_at")?,
@@ -89,7 +102,16 @@ pub fn read_comments(
         .filter(|v| *v > 0)
         .unwrap_or(20);
     let (page, page_size, offset) = bounded_pagination(page, page_size, per_page, 100);
-    let sort = match sort.unwrap_or("desc") {
+    let default_sort: Option<String> = conn
+        .query_row(
+            "SELECT value FROM options WHERE key='comment_order'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()
+        .ok()
+        .flatten();
+    let sort = match sort.or(default_sort.as_deref()).unwrap_or("desc") {
         "asc" => "asc",
         "hot" => "hot",
         _ => "desc",

@@ -1,0 +1,1268 @@
+{
+  "id": "blackh",
+  "name": "blackH · 薄荷 BOHE",
+  "version": "2.0.0",
+  "description": "白纸与水：blackH 主题移植到 lill。纯白纸面、钉钉进步体、清透水玻璃、细线图标与完整首页/内页体验。",
+  "author": "lun-mac",
+  "settingsUrl": "/themes/blackh/settings.html",
+  "settings": [
+    {
+      "group": "基础与首屏",
+      "key": "siteBrandName",
+      "label": "站点显示名",
+      "type": "text",
+      "default": "薄荷 BOHE",
+      "description": "导航与页脚显示的品牌名，默认「薄荷 BOHE」。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "heroTitle",
+      "label": "首屏主标题",
+      "type": "text",
+      "default": "HI! I'M BOHE",
+      "description": "首页第一屏的主标题（玻璃大字或像素大字共用），默认「HI! I'M BOHE」。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "heroAnimation",
+      "label": "首屏动画样式",
+      "type": "select",
+      "default": "glass",
+      "options": [
+        {
+          "value": "glass",
+          "label": "玻璃水波大字"
+        },
+        {
+          "value": "pixel",
+          "label": "像素扫描线阵"
+        }
+      ],
+      "description": "切换首页第一屏动画：玻璃水波大字，或像素大字配实时水平扫描线小猫动画。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "heroPixelMediaUrl",
+      "label": "扫描线素材（选填）",
+      "type": "text",
+      "default": "",
+      "description": "留空使用内置 3D 毛绒白猫；也可填 MP4/WebM 视频或图片地址，实时套用水平扫描线着色器。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "heroSubtitle",
+      "label": "首屏副标题",
+      "type": "text",
+      "default": "写字、拍照，以及一些没用的细节。",
+      "description": "一句短副标题，显示在主标题下方。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "heroBio",
+      "label": "首屏简介",
+      "type": "textarea",
+      "default": "这里是一张一直在写的白纸。慢慢更新，也慢慢等一场雨。",
+      "description": "首屏更完整的一小段自我介绍，可留空。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "authorName",
+      "label": "作者名",
+      "type": "text",
+      "default": "薄荷",
+      "description": "文章页尾作者卡、留言区使用的称呼。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "authorAvatar",
+      "label": "作者头像",
+      "type": "text",
+      "default": "",
+      "description": "填写图片 URL；留空使用主题内置示例头像。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "footerNote",
+      "label": "页脚说明",
+      "type": "text",
+      "default": "白纸一张，慢慢写。",
+      "description": "页脚品牌名下方的一行小字。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "icpCode",
+      "label": "ICP 备案号",
+      "type": "text",
+      "default": "",
+      "description": "如「京ICP备00000000号」，留空则不显示。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "faviconUrl",
+      "label": "站点图标",
+      "type": "text",
+      "default": "/themes/blackh/assets/bohe.svg",
+      "description": "浏览器标签页图标 URL。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "ogImage",
+      "label": "社交分享默认图",
+      "type": "text",
+      "default": "/themes/blackh/assets/samples/lead-sea-steps.jpg",
+      "description": "分享到社交平台时的默认封面图 URL。"
+    },
+    {
+      "group": "首页与全站播放器",
+      "key": "homeMusicEnabled",
+      "label": "首页 / 全站播放器显示",
+      "type": "select",
+      "default": "1",
+      "options": [
+        {
+          "value": "1",
+          "label": "开启显示"
+        },
+        {
+          "value": "0",
+          "label": "隐藏关闭"
+        }
+      ],
+      "description": "控制首页导航栏音乐胶囊是否显示。"
+    },
+    {
+      "group": "首页与全站播放器",
+      "key": "homeMusicSourceMode",
+      "label": "首页 / 全站音源模式",
+      "type": "select",
+      "default": "inherit",
+      "options": [
+        {
+          "value": "inherit",
+          "label": "跟随音乐页首张歌单"
+        },
+        {
+          "value": "playlist",
+          "label": "独立歌单 / 单曲 ID"
+        },
+        {
+          "value": "singles",
+          "label": "独立单曲直链列表"
+        }
+      ]
+    },
+    {
+      "group": "首页与全站播放器",
+      "key": "homeMusicServer",
+      "label": "独立音源平台",
+      "type": "select",
+      "default": "",
+      "options": [
+        {
+          "value": "",
+          "label": "跟随默认平台"
+        },
+        {
+          "value": "netease",
+          "label": "网易云"
+        },
+        {
+          "value": "tencent",
+          "label": "QQ 音乐"
+        },
+        {
+          "value": "kugou",
+          "label": "酷狗"
+        },
+        {
+          "value": "kuwo",
+          "label": "酷我"
+        },
+        {
+          "value": "migu",
+          "label": "咪咕"
+        },
+        {
+          "value": "qishui",
+          "label": "汽水音乐"
+        }
+      ]
+    },
+    {
+      "group": "首页与全站播放器",
+      "key": "homeMusicSourceType",
+      "label": "独立 ID 类型",
+      "type": "select",
+      "default": "playlist",
+      "options": [
+        {
+          "value": "playlist",
+          "label": "歌单"
+        },
+        {
+          "value": "album",
+          "label": "专辑"
+        },
+        {
+          "value": "song",
+          "label": "单曲"
+        }
+      ]
+    },
+    {
+      "group": "首页与全站播放器",
+      "key": "homeMusicPlaylistId",
+      "label": "独立歌单 / 专辑 / 单曲 ID",
+      "type": "text",
+      "default": "",
+      "description": "填入对应平台的 ID；例如单曲模式可填 1868553 或 1868553,287035。"
+    },
+    {
+      "group": "首页与全站播放器",
+      "key": "homeMusicSingles",
+      "label": "首页 / 全站独立单曲列表（JSON）",
+      "type": "textarea",
+      "default": "[]",
+      "description": "JSON 数组项字段：sourceType(meting/custom)、server、id、name、artist、url、cover、lrc。"
+    },
+    {
+      "group": "首页与全站播放器",
+      "key": "homeMusicDefaultMode",
+      "label": "首页播放器默认循环",
+      "type": "select",
+      "default": "order",
+      "options": [
+        {
+          "value": "order",
+          "label": "顺序循环"
+        },
+        {
+          "value": "shuffle",
+          "label": "随机播放"
+        },
+        {
+          "value": "repeat",
+          "label": "单曲循环"
+        }
+      ]
+    },
+    {
+      "group": "首页与全站播放器",
+      "key": "homeMusicDefaultVolume",
+      "label": "首页播放器默认音量",
+      "type": "text",
+      "default": "75",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "description": "0–100，默认 75。"
+    },
+    {
+      "group": "音乐页歌单",
+      "key": "metingServer",
+      "label": "默认音乐平台",
+      "type": "select",
+      "default": "netease",
+      "options": [
+        {
+          "value": "netease",
+          "label": "网易云"
+        },
+        {
+          "value": "tencent",
+          "label": "QQ 音乐"
+        },
+        {
+          "value": "kugou",
+          "label": "酷狗"
+        },
+        {
+          "value": "kuwo",
+          "label": "酷我"
+        },
+        {
+          "value": "migu",
+          "label": "咪咕"
+        },
+        {
+          "value": "qishui",
+          "label": "汽水音乐"
+        }
+      ]
+    },
+    {
+      "group": "音乐页歌单",
+      "key": "metingPlaylists",
+      "label": "音乐页歌单列表（JSON）",
+      "type": "textarea",
+      "default": "[{\"type\":\"playlist\",\"id\":\"1805318654\",\"name\":\"我喜欢\",\"server\":\"tencent\",\"cover\":\"\"}]",
+      "description": "JSON 数组项字段：type(playlist/album)、id、name、server、cover。"
+    },
+    {
+      "group": "音乐页歌单",
+      "key": "metingApiUrl",
+      "label": "外部 Meting API 地址（可选）",
+      "type": "text",
+      "default": "",
+      "description": "留空使用主题内置端点（/api/v1/meting，支持下方平台 Cookie 直连与音质选择）；填写外部地址则直接请求该接口，Cookie 不生效。"
+    },
+    {
+      "group": "音乐页歌单",
+      "key": "musicPlaylist",
+      "label": "兼容文本歌单（旧版兜底）",
+      "type": "textarea",
+      "default": "",
+      "description": "支持 JSON 数组或每行「歌名|歌手|年份|封面URL|音频URL|时长秒」。"
+    },
+    {
+      "group": "音乐页播放行为",
+      "key": "musicDefaultMode",
+      "label": "默认播放模式",
+      "type": "select",
+      "default": "order",
+      "options": [
+        {
+          "value": "order",
+          "label": "顺序循环"
+        },
+        {
+          "value": "shuffle",
+          "label": "随机播放"
+        },
+        {
+          "value": "repeat",
+          "label": "单曲循环"
+        }
+      ]
+    },
+    {
+      "group": "音乐页播放行为",
+      "key": "musicDefaultVolume",
+      "label": "默认音量",
+      "type": "text",
+      "default": "80",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "description": "0–100，默认 80。"
+    },
+    {
+      "group": "音乐页播放行为",
+      "key": "musicVisualizer",
+      "label": "进度条音频可视化",
+      "type": "select",
+      "default": "1",
+      "options": [
+        {
+          "value": "1",
+          "label": "开启可视化"
+        },
+        {
+          "value": "0",
+          "label": "关闭（纯静态进度线）"
+        }
+      ]
+    },
+    {
+      "group": "平台认证与音质",
+      "key": "musicBitrate",
+      "label": "首选播放音质",
+      "type": "select",
+      "default": "320",
+      "options": [
+        {
+          "value": "128",
+          "label": "标准 128k"
+        },
+        {
+          "value": "320",
+          "label": "高品 320k"
+        },
+        {
+          "value": "flac",
+          "label": "无损 FLAC"
+        }
+      ],
+      "description": "无损 FLAC 或高品 320k 需对应平台会员 Cookie 支持，无法获取时自动降级。"
+    },
+    {
+      "group": "平台认证与音质",
+      "key": "musicCookieTencent",
+      "label": "QQ 音乐 Cookie（也可在上方扫码登录自动写入）",
+      "type": "password",
+      "default": "",
+      "description": "登录 y.qq.com 后复制请求头 Cookie（含 uin 与 qm_keyst/qqmusic_key）。Cookie 仅保存在服务端，不回显浏览器；留空保存保持原值。"
+    },
+    {
+      "group": "平台认证与音质",
+      "key": "musicCookieNetease",
+      "label": "网易云音乐 Cookie",
+      "type": "password",
+      "default": "",
+      "description": "可选，填入 MUSIC_U=... 或完整 Cookie，用于解锁网易云 VIP 曲目与高音质直链。留空保存保持原值。"
+    },
+    {
+      "group": "平台认证与音质",
+      "key": "musicCookieKugou",
+      "label": "酷狗音乐 Cookie",
+      "type": "password",
+      "default": "",
+      "description": "可选，酷狗音乐平台认证 Cookie。留空保存保持原值。"
+    },
+    {
+      "group": "平台认证与音质",
+      "key": "musicCookieKuwo",
+      "label": "酷我音乐 Cookie",
+      "type": "password",
+      "default": "",
+      "description": "可选，酷我音乐平台认证 Cookie。留空保存保持原值。"
+    },
+    {
+      "group": "平台认证与音质",
+      "key": "musicCookieMigu",
+      "label": "咪咕音乐 Cookie",
+      "type": "password",
+      "default": "",
+      "description": "可选，咪咕音乐平台认证 Cookie。留空保存保持原值。"
+    },
+    {
+      "group": "平台认证与音质",
+      "key": "musicCookieQishui",
+      "label": "汽水音乐 Cookie（也可在上方扫码登录自动写入）",
+      "type": "password",
+      "default": "",
+      "description": "登录 qishui.com 后复制完整 Cookie（需含 sessionid / sessionid_ss / sid_guard / sid_tt 等登录态）。Cookie 仅保存在服务端，不回显浏览器；留空保存保持原值。"
+    },
+    {
+      "group": "平台认证与音质",
+      "key": "qishuiSignerUrl",
+      "label": "汽水远程签名服务地址（可选）",
+      "type": "text",
+      "default": "",
+      "description": "汽水整曲取流需要逐请求应用签名（X-Helios / X-Medusa）。填写兼容 OpenMusic 的签名服务地址，如 http://127.0.0.1:8080/sign；配合汽水 Cookie 可获取整曲/高音质，留空时只回退到汽水公开试听流。"
+    },
+    {
+      "group": "平台认证与音质",
+      "key": "metingUpstreamUrl",
+      "label": "内置端点备用上游地址（可选）",
+      "type": "text",
+      "default": "",
+      "description": "仅在内置端点非直连平台或兜底回退时使用；仅支持 HTTPS，留空使用默认上游 https://api.injahow.cn/meting/。"
+    },
+    {
+      "group": "内容与分类",
+      "key": "momentsCategorySlug",
+      "label": "瞬间分类 slug",
+      "type": "text",
+      "default": "moments",
+      "description": "该分类下的文章会作为「瞬间 / 说说」输出，默认 moments。"
+    },
+    {
+      "group": "内容与分类",
+      "key": "curatedCategorySlugs",
+      "label": "首页精选分类 slugs",
+      "type": "text",
+      "default": "",
+      "description": "逗号分隔，按填写顺序展示最多 3 组；留空自动取站点前 3 个非瞬间分类。"
+    },
+    {
+      "group": "内容与分类",
+      "key": "categoryMetaMap",
+      "label": "分类英文水印与口号",
+      "type": "textarea",
+      "default": "",
+      "description": "每行「slug|WATERMARK|口号」，例如 diary|DIARY|把散落的日子收进一小叠纸里。"
+    },
+    {
+      "group": "内容与分类",
+      "key": "posts_per_page",
+      "label": "每页文章数",
+      "type": "text",
+      "default": "10"
+    },
+    {
+      "group": "相册与视频",
+      "key": "galleryItems",
+      "label": "相册数据源",
+      "type": "textarea",
+      "default": "",
+      "description": "JSON 数组，或每行「标题|日期|说明|图片URL|链接URL|span|文件夹分组」。同名文件夹分组的照片收进同一本文件夹；留空使用主题内置精选集。"
+    },
+    {
+      "group": "相册与视频",
+      "key": "videoItems",
+      "label": "视频数据源",
+      "type": "textarea",
+      "default": "",
+      "description": "JSON 数组，或每行「标题|日期|时长|规格|说明|封面URL|视频URL|链接URL」。留空使用主题内置精选集。"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "articlesPageUrl",
+      "label": "文章页链接",
+      "type": "text",
+      "default": "/page/articles"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "momentsPageUrl",
+      "label": "动态页链接",
+      "type": "text",
+      "default": "/moments"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "galleryPageUrl",
+      "label": "相册页链接",
+      "type": "text",
+      "default": "/page/gallery"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "videosPageUrl",
+      "label": "视频页链接",
+      "type": "text",
+      "default": "/page/videos"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "musicPageUrl",
+      "label": "音乐页链接",
+      "type": "text",
+      "default": "/page/music"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "doubanPageUrl",
+      "label": "豆瓣页链接",
+      "type": "text",
+      "default": "/page/douban"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "bangumiPageUrl",
+      "label": "番剧页链接",
+      "type": "text",
+      "default": "/page/bangumi"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "friendsPageUrl",
+      "label": "友链页链接",
+      "type": "text",
+      "default": "/page/friends"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "aboutPageUrl",
+      "label": "关于页链接",
+      "type": "text",
+      "default": "/page/about"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "guestbookPageUrl",
+      "label": "留言页链接",
+      "type": "text",
+      "default": "/moments"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "archivePageUrl",
+      "label": "归档页链接",
+      "type": "text",
+      "default": "/archive"
+    },
+    {
+      "group": "友链",
+      "key": "friendLinks",
+      "label": "友链数据源",
+      "type": "textarea",
+      "default": "",
+      "description": "JSON 数组，或每行「名称|网址|一句简介|头像URL」。留空使用内置示例邻居。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "homeMomentLimit",
+      "label": "首页动态显示条数",
+      "type": "number",
+      "default": "20",
+      "min": 3,
+      "max": 40,
+      "step": 1,
+      "description": "首页动态融合列表最多读取并展示的动态条数，范围 3–40。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "homeCommentLimit",
+      "label": "首页评论显示条数",
+      "type": "number",
+      "default": "10",
+      "min": 3,
+      "max": 30,
+      "step": 1,
+      "description": "首页走心评论区最多读取的留言条数，范围 3–30。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "themeDefaultMode",
+      "label": "默认明暗模式",
+      "type": "select",
+      "default": "system",
+      "options": [
+        {
+          "value": "system",
+          "label": "跟随系统"
+        },
+        {
+          "value": "light",
+          "label": "浅色白纸"
+        },
+        {
+          "value": "dark",
+          "label": "夜间模式"
+        }
+      ],
+      "description": "访客首次打开站点时的默认外观；访客手动切换后以本地选择为准。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "themeToggleEnabled",
+      "label": "导航栏明暗切换按钮",
+      "type": "select",
+      "default": "1",
+      "options": [
+        {
+          "value": "1",
+          "label": "显示切换按钮"
+        },
+        {
+          "value": "0",
+          "label": "隐藏切换按钮"
+        }
+      ],
+      "description": "关闭后访客不能手动切换明暗，只能使用上面的默认模式。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "seoSiteName",
+      "label": "SEO 站点名",
+      "type": "text",
+      "default": "",
+      "description": "浏览器标题与分享标题的站点后缀；留空跟随系统站点名称。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "seoSiteDesc",
+      "label": "SEO 站点描述",
+      "type": "textarea",
+      "default": "",
+      "description": "用于页面 description 与分享摘要；留空跟随系统站点描述。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "seoSiteKeywords",
+      "label": "SEO 关键词",
+      "type": "text",
+      "default": "",
+      "description": "写入 meta keywords，多个关键词用英文逗号分隔；留空使用系统设置里的站点关键词。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "custom_css",
+      "label": "自定义 CSS",
+      "type": "textarea",
+      "default": "",
+      "description": "追加到全站页面 head 的自定义样式，保存后立即生效；适合做尺寸和配色微调。"
+    },
+    {
+      "group": "内容与分类",
+      "key": "readerFontSize",
+      "label": "文章默认字号",
+      "type": "range",
+      "default": "17",
+      "min": 15,
+      "max": 21,
+      "step": 1,
+      "unit": "px",
+      "description": "文章详情页阅读设置的默认字号，访客可在阅读设置里自行调整。"
+    },
+    {
+      "group": "内容与分类",
+      "key": "readerLineHeight",
+      "label": "文章默认行高",
+      "type": "range",
+      "default": "1.8",
+      "min": 1.55,
+      "max": 2.05,
+      "step": 0.05,
+      "unit": "",
+      "description": "文章正文默认行高，范围 1.55–2.05。"
+    },
+    {
+      "group": "内容与分类",
+      "key": "readerContentWidth",
+      "label": "文章默认正文宽度",
+      "type": "range",
+      "default": "750",
+      "min": 640,
+      "max": 860,
+      "step": 10,
+      "unit": "px",
+      "description": "文章正文列默认最大宽度，访客可覆盖。"
+    },
+    {
+      "group": "内容与分类",
+      "key": "articlesPageTitle",
+      "label": "文章页标题",
+      "type": "text",
+      "default": "文章",
+      "description": "文章列表页左上角的大标题。"
+    },
+    {
+      "group": "内容与分类",
+      "key": "articlesPageSlogan",
+      "label": "文章页副标题",
+      "type": "text",
+      "default": "按时间写下来的长文与观察，按分类与光影慢慢翻。",
+      "description": "文章列表页标题下方的一行说明。"
+    },
+    {
+      "group": "内容与分类",
+      "key": "momentsPageTitle",
+      "label": "说说页标题",
+      "type": "text",
+      "default": "说说",
+      "description": "说说页左侧打字机上方的大标题。"
+    },
+    {
+      "group": "内容与分类",
+      "key": "momentsPageSize",
+      "label": "说说每页加载数量",
+      "type": "number",
+      "default": "50",
+      "min": 10,
+      "max": 100,
+      "step": 10,
+      "description": "说说页一次从接口读取的动态条数，范围 10–100。"
+    },
+    {
+      "group": "内容与分类",
+      "key": "momentsQuoteInterval",
+      "label": "随机动态轮换间隔",
+      "type": "range",
+      "default": "9",
+      "min": 3,
+      "max": 60,
+      "step": 1,
+      "unit": " 秒",
+      "description": "未登录时打字机纸张里随机动态自动切换的间隔秒数，减动效模式不轮换。"
+    },
+    {
+      "group": "相册与视频",
+      "key": "galleryPageTitle",
+      "label": "相册页标题",
+      "type": "text",
+      "default": "相册",
+      "description": "相册文件夹列表页的大标题。"
+    },
+    {
+      "group": "相册与视频",
+      "key": "galleryPageSlogan",
+      "label": "相册页副标题",
+      "type": "text",
+      "default": "把日子收进文件夹，悬停翻看，点选入册。",
+      "description": "相册列表页标题下方的一行说明。"
+    },
+    {
+      "group": "相册与视频",
+      "key": "galleryAlbumLimit",
+      "label": "相册最多显示文件夹数",
+      "type": "number",
+      "default": "24",
+      "min": 4,
+      "max": 60,
+      "step": 1,
+      "description": "相册页最多展示的相册文件夹数量，范围 4–60。"
+    },
+    {
+      "group": "相册与视频",
+      "key": "videosPageTitle",
+      "label": "影像页标题",
+      "type": "text",
+      "default": "影像",
+      "description": "视频展台页与空状态页面的大标题。"
+    },
+    {
+      "group": "相册与视频",
+      "key": "videosPageSlogan",
+      "label": "影像页副标题",
+      "type": "text",
+      "default": "站着发呆时录下来的小片子，点开即可原地播放或进入影院留言。",
+      "description": "影像页空状态与说明文字。"
+    },
+    {
+      "group": "相册与视频",
+      "key": "videoItemLimit",
+      "label": "影像最多显示条数",
+      "type": "number",
+      "default": "32",
+      "min": 4,
+      "max": 80,
+      "step": 1,
+      "description": "影像页最多展示的视频条目数，范围 4–80。"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "searchPageUrl",
+      "label": "搜索页链接",
+      "type": "text",
+      "default": "/search",
+      "description": "导航搜索按钮、搜索表单与 404 搜索框提交的目标路径。"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "navMenuItems",
+      "label": "导航栏菜单",
+      "type": "textarea",
+      "default": "",
+      "description": "可视化编辑主导航菜单：支持增删、排序，每个菜单可添加二级子菜单；链接留空时点击仅展开子菜单。留空（未自定义）时使用默认菜单；删除全部菜单项并保存会隐藏主导航。"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "navShowSearch",
+      "label": "导航栏搜索按钮",
+      "type": "select",
+      "default": "1",
+      "options": [
+        {
+          "value": "1",
+          "label": "显示搜索按钮"
+        },
+        {
+          "value": "0",
+          "label": "隐藏搜索按钮"
+        }
+      ],
+      "description": "控制顶栏右侧搜索图标是否显示。"
+    },
+    {
+      "group": "独立页面链接",
+      "key": "navShowAdmin",
+      "label": "导航栏后台入口",
+      "type": "select",
+      "default": "1",
+      "options": [
+        {
+          "value": "1",
+          "label": "显示后台入口"
+        },
+        {
+          "value": "0",
+          "label": "隐藏后台入口"
+        }
+      ],
+      "description": "控制顶栏右侧后台登录/管理入口是否显示。"
+    },
+    {
+      "group": "友链",
+      "key": "friendsPageTitle",
+      "label": "友链页标题",
+      "type": "text",
+      "default": "友链",
+      "description": "友链页的大标题。"
+    },
+    {
+      "group": "友链",
+      "key": "friendsPageSlogan",
+      "label": "友链页副标题",
+      "type": "text",
+      "default": "平时常去串门的几位独立博客邻居，都在安静写自己的字。",
+      "description": "友链页标题下方的一行说明。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "aboutPageTitle",
+      "label": "关于页标题",
+      "type": "text",
+      "default": "关于",
+      "description": "关于页的大标题。"
+    },
+    {
+      "group": "基础与首屏",
+      "key": "aboutPageSlogan",
+      "label": "关于页副标题",
+      "type": "textarea",
+      "default": "",
+      "description": "关于页标题下方的说明；留空使用「关于 作者名、这个小站，以及为什么保留这张白纸。」"
+    },
+    {
+      "group": "豆瓣书影音",
+      "key": "doubanPageTitle",
+      "label": "豆瓣页标题",
+      "type": "text",
+      "default": "豆瓣",
+      "description": "豆瓣书影音页面顶部大标题。"
+    },
+    {
+      "group": "豆瓣书影音",
+      "key": "doubanPageSlogan",
+      "label": "豆瓣页副标题",
+      "type": "text",
+      "default": "看过的电影、读过的书与循环过的唱片，点开海报在双屏折页里慢慢翻。",
+      "description": "豆瓣页标题下方的一行说明。"
+    },
+    {
+      "group": "豆瓣书影音",
+      "key": "doubanUid",
+      "label": "豆瓣用户 ID / 别名",
+      "type": "text",
+      "default": "",
+      "description": "豆瓣主页地址 people/ 后面的 ID 或别名；留空且开启演示时自动拉取豆瓣高分精选。"
+    },
+    {
+      "group": "豆瓣书影音",
+      "key": "doubanCookie",
+      "label": "豆瓣 Cookie（可选）",
+      "type": "password",
+      "default": "",
+      "description": "仅保存在服务端用于绕过豆瓣风控或同步更多条数，不回显浏览器；留空保存保持原值。"
+    },
+    {
+      "group": "豆瓣书影音",
+      "key": "doubanTypes",
+      "label": "同步条目类型",
+      "type": "select",
+      "default": "all",
+      "options": [
+        { "value": "all", "label": "影 + 书 + 音" },
+        { "value": "movie_book", "label": "电影 + 读书" },
+        { "value": "movie", "label": "仅电影" },
+        { "value": "book", "label": "仅读书" }
+      ]
+    },
+    {
+      "group": "豆瓣书影音",
+      "key": "doubanFeedUrl",
+      "label": "兼容 JSON Feed 地址（可选）",
+      "type": "text",
+      "default": "",
+      "description": "当豆瓣 UID 未填或接口受限时，可填自托管 JSON 列表地址兜底。"
+    },
+    {
+      "group": "豆瓣书影音",
+      "key": "doubanManualItems",
+      "label": "手动补充条目（可选）",
+      "type": "textarea",
+      "default": "",
+      "description": "支持 JSON 数组或每行「标题|movie/book/music|done/doing/mark|评分|年份|封面URL|短评|链接」，置顶展示。"
+    },
+    {
+      "group": "番剧追番",
+      "key": "bangumiPageTitle",
+      "label": "番剧页标题",
+      "type": "text",
+      "default": "番剧",
+      "description": "番剧追番页面顶部大标题。"
+    },
+    {
+      "group": "番剧追番",
+      "key": "bangumiPageSlogan",
+      "label": "番剧页副标题",
+      "type": "text",
+      "default": "正在追和已经看完的动画与国创，记录进度、评分与当下的感受。",
+      "description": "番剧页标题下方的一行说明。"
+    },
+    {
+      "group": "番剧追番",
+      "key": "bangumiSource",
+      "label": "首选同步源",
+      "type": "select",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "label": "自动（优先 B 站）" },
+        { "value": "bilibili", "label": "仅 B 站追番" },
+        { "value": "bangumi", "label": "优先 Bangumi.tv" }
+      ]
+    },
+    {
+      "group": "番剧追番",
+      "key": "bilibiliUid",
+      "label": "B 站 UID",
+      "type": "text",
+      "default": "",
+      "description": "空间纯数字 UID（需在 B 站隐私设置中公开追番列表，或填入下方 SESSDATA）。"
+    },
+    {
+      "group": "番剧追番",
+      "key": "bilibiliSessdata",
+      "label": "B 站 SESSDATA（可选）",
+      "type": "password",
+      "default": "",
+      "description": "仅保存在服务端用于同步私密追番与观看进度，不回显浏览器；留空保存保持原值。"
+    },
+    {
+      "group": "番剧追番",
+      "key": "bilibiliBangumiType",
+      "label": "B 站同步分类",
+      "type": "select",
+      "default": "both",
+      "options": [
+        { "value": "both", "label": "番剧 + 追剧" },
+        { "value": "1", "label": "仅番剧" },
+        { "value": "2", "label": "仅追剧" }
+      ]
+    },
+    {
+      "group": "番剧追番",
+      "key": "bangumiUsername",
+      "label": "Bangumi.tv 用户名（可选）",
+      "type": "text",
+      "default": "",
+      "description": "bgm.tv 个人主页用户名，可直接通过官方公开 v0 接口同步追番与评分。"
+    },
+    {
+      "group": "番剧追番",
+      "key": "bangumiFeedUrl",
+      "label": "兼容 JSON Feed 地址（可选）",
+      "type": "text",
+      "default": "",
+      "description": "可选自定义 JSON 番剧列表地址。"
+    },
+    {
+      "group": "番剧追番",
+      "key": "bangumiManualItems",
+      "label": "手动补充番剧（可选）",
+      "type": "textarea",
+      "default": "",
+      "description": "支持 JSON 数组或每行「标题|anime/drama|doing/done/mark|评分|年份|封面URL|短评|链接」，置顶展示。"
+    },
+    {
+      "group": "豆瓣与番剧展示",
+      "key": "mediaDefaultGroup",
+      "label": "默认分组方式",
+      "type": "select",
+      "default": "cat",
+      "options": [
+        { "value": "cat", "label": "按分类" },
+        { "value": "year", "label": "按年份" },
+        { "value": "month", "label": "按月份" }
+      ]
+    },
+    {
+      "group": "豆瓣与番剧展示",
+      "key": "mediaGridColumns",
+      "label": "桌面海报列数",
+      "type": "select",
+      "default": "7",
+      "options": [
+        { "value": "5", "label": "5 列" },
+        { "value": "6", "label": "6 列" },
+        { "value": "7", "label": "7 列（推荐）" },
+        { "value": "8", "label": "8 列" }
+      ]
+    },
+    {
+      "group": "豆瓣与番剧展示",
+      "key": "mediaDuoMotion",
+      "label": "详情双屏展开动效",
+      "type": "select",
+      "default": "grand",
+      "options": [
+        { "value": "grand", "label": "完整 3D 反折展开" },
+        { "value": "soft", "label": "轻柔展开" },
+        { "value": "off", "label": "关闭 3D 动效" }
+      ],
+      "description": "点击海报后的 iPhone Duo 双屏展开动效档位；开启系统「减少动效」时自动静默。"
+    },
+    {
+      "group": "豆瓣与番剧展示",
+      "key": "mediaShowDemo",
+      "label": "未绑定账号时显示精选演示",
+      "type": "select",
+      "default": "1",
+      "options": [
+        { "value": "1", "label": "开启" },
+        { "value": "0", "label": "关闭" }
+      ],
+      "description": "当未填写个人 UID / Feed 时，自动拉取豆瓣高分精选与 B 站热门番剧展示，避免空页。"
+    }
+  ],
+  "editorFields": [
+    {
+      "group": "内容模板",
+      "key": "contentType",
+      "label": "内容模板",
+      "type": "select",
+      "quick": true,
+      "default": "post",
+      "options": [
+        {
+          "value": "post",
+          "label": "文章（普通长文）",
+          "description": "普通长文：发布在文章列表与首页文章流。"
+        },
+        {
+          "value": "moment",
+          "label": "动态（说说 / 碎片）",
+          "description": "说说 / 碎片：正文写短句，发布后在动态页与首页动态中出现。"
+        },
+        {
+          "value": "gallery",
+          "label": "相册（图集 / 随手拍）",
+          "description": "相册：填写「相册图集 JSON」，或把图片直接写进正文，发布后在相册页按影集展示。"
+        },
+        {
+          "value": "video",
+          "label": "视频（影像 / 短片）",
+          "description": "视频：填入视频地址并选画幅方向，发布后在影像页与放映室出现。"
+        }
+      ],
+      "description": "按模板分流：文章进文章列表，动态进动态页，相册进相册页，视频进影像页。"
+    },
+    {
+      "group": "视频信息",
+      "key": "mediaUrl",
+      "label": "视频地址",
+      "type": "text",
+      "default": "",
+      "showWhen": { "key": "contentType", "equals": "video" },
+      "description": "支持 mp4 / webm 直链，也支持 B 站、YouTube、Vimeo、腾讯、优酷、抖音等分享链接。"
+    },
+    {
+      "group": "视频信息",
+      "key": "videoOrientation",
+      "label": "画幅方向",
+      "type": "select",
+      "default": "",
+      "showWhen": { "key": "contentType", "equals": "video" },
+      "options": [
+        {
+          "value": "",
+          "label": "自动识别（按链接）"
+        },
+        {
+          "value": "landscape",
+          "label": "横屏 16:9"
+        },
+        {
+          "value": "portrait",
+          "label": "竖屏 9:16"
+        }
+      ],
+      "description": "竖屏短片用 9:16 放映；自动模式会按抖音竖屏等链接判断。"
+    },
+    {
+      "group": "视频信息",
+      "key": "videoPoster",
+      "label": "视频封面图",
+      "type": "text",
+      "default": "",
+      "showWhen": { "key": "contentType", "equals": "video" },
+      "description": "图片 URL；留空使用上方「封面图」或主题默认图。"
+    },
+    {
+      "group": "相册图集",
+      "key": "xGalleryPhotos",
+      "label": "相册图集（JSON）",
+      "type": "textarea",
+      "default": "",
+      "showWhen": { "key": "contentType", "equals": "gallery" },
+      "description": "JSON 数组，每项格式 {\"url\":\"图片地址\",\"title\":\"标题\",\"desc\":\"说明\",\"date\":\"日期\"}；留空会自动提取正文图片与封面。"
+    },
+    {
+      "group": "相册图集",
+      "key": "xGalleryDesc",
+      "label": "相册简介",
+      "type": "text",
+      "default": "",
+      "showWhen": { "key": "contentType", "equals": "gallery" },
+      "description": "显示在相册详情左上标题下方，可留空。"
+    },
+    {
+      "group": "相册图集",
+      "key": "xGalleryLocation",
+      "label": "拍摄地点",
+      "type": "text",
+      "default": "",
+      "showWhen": { "key": "contentType", "equals": "gallery" },
+      "description": "选填，如「青岛 · 八大关」。"
+    },
+    {
+      "group": "相册图集",
+      "key": "xGalleryDate",
+      "label": "拍摄日期",
+      "type": "text",
+      "default": "",
+      "showWhen": { "key": "contentType", "equals": "gallery" },
+      "description": "选填，如「2026.11.19」；留空使用发布时间。"
+    },
+    {
+      "group": "卡片补充",
+      "key": "mediaMeta",
+      "label": "补充元信息",
+      "type": "text",
+      "default": "",
+      "showWhen": { "key": "contentType", "in": ["video", "gallery", "moment"] },
+      "description": "视频可填「00:42 · 16:9 · 4K」；动态可填「地点 · 心情」；相册可填「35mm · 地点」。"
+    },
+    {
+      "group": "卡片补充",
+      "key": "note",
+      "label": "角落小注",
+      "type": "text",
+      "default": "",
+      "showWhen": { "key": "contentType", "in": ["video", "gallery", "moment"] },
+      "description": "卡片或详情页的一行小字，例如「置顶留档」，可留空。"
+    }
+  ],
+  "editorExtension": {
+    "script": "editor.js",
+    "styles": ["editor.css"],
+    "for": "post"
+  },
+  "templates": [
+    {
+      "file": "page-articles.html",
+      "name": "文章"
+    },
+    {
+      "file": "page-gallery.html",
+      "name": "相册"
+    },
+    {
+      "file": "page-videos.html",
+      "name": "视频"
+    },
+    {
+      "file": "page-music.html",
+      "name": "音乐"
+    },
+    {
+      "file": "page-about.html",
+      "name": "关于"
+    },
+    {
+      "file": "page-friends.html",
+      "name": "友链"
+    },
+    {
+      "file": "page-moments.html",
+      "name": "动态"
+    },
+    {
+      "file": "page-archive.html",
+      "name": "归档"
+    },
+    {
+      "file": "page-douban.html",
+      "name": "豆瓣"
+    },
+    {
+      "file": "page-bangumi.html",
+      "name": "番剧"
+    }
+  ]
+}

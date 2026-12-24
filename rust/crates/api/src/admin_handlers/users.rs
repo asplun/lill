@@ -5,7 +5,7 @@ pub async fn admin_users_list(
     headers: HeaderMap,
     Query(query): QueryMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin"])?;
     let conn = ctx.conn();
     let page = q(&query, "page")
         .and_then(|v| v.parse::<i64>().ok())
@@ -37,7 +37,7 @@ pub async fn admin_user_get(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin"])?;
     let conn = ctx.conn();
     let row = conn.query_row("SELECT id,username,nickname,email,avatar,bio,role,status,created_at FROM users WHERE id=?1", [&id], |r| Ok(json!({
         "id": r.get::<_, String>(0)?, "username": r.get::<_, String>(1)?, "nickname": r.get::<_, Option<String>>(2)?, "email": r.get::<_, String>(3)?,
@@ -147,7 +147,7 @@ pub async fn admin_user_update(
             return Err(err(400, "密码至少6位"));
         }
         let _ = conn.execute(
-            "UPDATE users SET password=?1 WHERE id=?2",
+            "UPDATE users SET password=?1, token_version=COALESCE(token_version,0)+1 WHERE id=?2",
             params![lill_core::auth::hash_password(pw), id],
         );
     }

@@ -21,8 +21,15 @@ pub async fn feed(State(ctx): State<AppCtx>) -> Response {
         .cloned()
         .unwrap_or_default();
     let site_url = data.options.get("site_url").cloned().unwrap_or_default();
+    let feed_items = data
+        .options
+        .get("feed_items")
+        .and_then(|v| v.trim().parse::<i64>().ok())
+        .map(|v| v.clamp(1, 100))
+        .unwrap_or(20);
     let sql = format!(
-        "SELECT p.id, p.title, p.slug, p.excerpt, p.published_at, c.slug AS category_slug FROM posts p LEFT JOIN categories c ON c.id=p.category_id WHERE p.type='post' AND {PUBLIC_WHERE_ARGS} AND (p.allow_feed IS NULL OR p.allow_feed=1) ORDER BY p.published_at DESC LIMIT 20"
+        "SELECT p.id, p.title, p.slug, p.excerpt, p.published_at, c.slug AS category_slug FROM posts p LEFT JOIN categories c ON c.id=p.category_id WHERE p.type='post' AND {PUBLIC_WHERE_ARGS} AND (p.allow_feed IS NULL OR p.allow_feed=1) ORDER BY p.published_at DESC LIMIT {}",
+        feed_items
     );
     let mut xml = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\"><channel>\n",

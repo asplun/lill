@@ -1,0 +1,1532 @@
+/* ==========================================================================
+   blackH · 音乐页样式表（v4.6.0）
+   整体架构 = Blo 音乐页（~/Documents/zhuti/blo/assets/css/music.css）整体放大至全屏：
+     - 保留 blackH 原生顶栏 .masthead（固定 z-index: 60，高 68px / 窄屏 60px），歌单按钮与歌单标签融入顶栏 .masthead__music
+     - .mp-count（回架 00→100 / 播放态左侧竖排）、.mp-meta、
+       .mp-stage（4 槽盘 + .mp-cap 每盘标签 + 播放态底部居中半截盘 + .mp-ghost 水印 + .mp-lyr 双层反色歌词）、
+       .mp-rack-dock、.mp-drawer（左侧滑出，舞台与底栏按 Blo 规则让位）、.mp-bar（底部播放控制 + 双态声波/弹性进度条）
+   视觉语言 = blackH 统一设计系统（纯白纸面 #f9f9fa、钉钉进步体单字重 400、清透水玻璃配方、细线图标、8pt 网格）
+   ========================================================================== */
+
+body:has(.mp) {
+  overflow: hidden;
+  background: var(--page, #f9f9fa);
+}
+
+body:has(.mp) .site-footer {
+  display: none;
+}
+
+body:has(.mp) .masthead {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+}
+
+.mp {
+  --mp-nav-h: 68px;
+  --mp-bar-h: 76px;
+  --mp-drawer-w: min(32%, 340px);
+  --mp-ink: var(--ink, #16171a);
+  --mp-soft: var(--muted, #666870);
+  --mp-line: rgba(22, 23, 26, 0.12);
+  --mp-line-soft: rgba(22, 23, 26, 0.08);
+  --mp-ease: cubic-bezier(0.2, 0.75, 0.15, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--page, #f9f9fa);
+  color: var(--mp-ink);
+  font-family: var(--sans);
+  font-weight: 400;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mp *,
+.mp *::before,
+.mp *::after {
+  box-sizing: border-box;
+}
+
+:where(.mp button) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:where(.mp button:disabled) {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+.mp-ico {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* ---------- 顶栏内嵌歌单胶囊（核心样式已前置至 inner.css，此处仅做全屏音乐页窄屏协同） ---------- */
+.mp-tabs-sep {
+  display: none;
+}
+
+/* ---------- A24 开局数字百分比滚筒动画（/tmp/a24src/index.html .preloader） ---------- */
+.mp-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 32;
+  color: var(--mp-ink);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.mp.is-intro .mp-preloader {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* JS 尚未接管前不显示静止的 000% 占位，避免与顶栏药丸重叠闪烁 */
+.mp.is-booting .mp-preloader {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.mp-preloader-count {
+  position: absolute;
+  top: 28px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  font-size: clamp(44px, 5.2vw, 76px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  will-change: transform;
+}
+
+.mp-preloader-cell {
+  flex: none;
+  height: 1.15em;
+  display: block;
+  overflow: hidden;
+}
+
+.mp-preloader-cell.is-pct {
+  font-size: 0.56em;
+  margin-top: 0.34em;
+  margin-left: 0.1em;
+  color: rgba(22, 23, 26, 0.54);
+}
+
+.mp-preloader-shell {
+  height: 1.15em;
+  display: block;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.mp-preloader-drum {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  will-change: transform;
+}
+
+.mp-preloader-d {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.15em;
+  line-height: 1.15em;
+  padding-inline: 0.06em;
+  flex: none;
+}
+
+.mp-preloader-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.15em;
+  line-height: 1.15em;
+  padding-inline: 0.04em;
+  will-change: transform;
+}
+
+.mp-preloader-left {
+  position: absolute;
+  top: 50%;
+  left: 36px;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: rgba(22, 23, 26, 0.72);
+  will-change: transform;
+}
+
+.mp-preloader-right {
+  position: absolute;
+  top: 50%;
+  right: 36px;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: rgba(22, 23, 26, 0.72);
+  will-change: transform;
+}
+
+.mp-preloader-side-line {
+  overflow: hidden;
+}
+
+.mp-preloader-side-text {
+  display: block;
+  line-height: 1.1;
+  will-change: transform;
+}
+
+.mp-preloader-years {
+  display: inline-flex;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 767px) {
+  .mp-preloader-left,
+  .mp-preloader-right {
+    display: none;
+  }
+}
+
+/* ---------- Blo 数字计数器（is-intro 沿盘边 00→100；is-returning 居中 00→100；is-player 左侧竖排） ---------- */
+.mp-count {
+  position: absolute;
+  left: 28px;
+  top: calc(var(--mp-nav-h) + 52px);
+  z-index: 16;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: rgba(22, 23, 26, 0.54);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.mp-count b {
+  font-weight: 400;
+  color: var(--mp-ink);
+}
+
+.mp-count i {
+  font-style: normal;
+  opacity: 0.45;
+}
+
+/* .mp-count 仅用于回架居中 00→100 与播放态左侧竖排；开局百分比由 A24 .mp-preloader 承担 */
+.mp.is-returning .mp-count {
+  z-index: 25;
+  opacity: 1;
+  transform: translate(-50%, -50%);
+  font-size: clamp(26px, 3.6vw, 48px);
+  letter-spacing: 0.04em;
+  color: #16171a;
+}
+
+.mp.is-returning .mp-count i,
+.mp.is-returning .mp-count span {
+  display: none;
+}
+
+.mp.is-player:not(.is-returning) .mp-count {
+  opacity: 1;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  top: calc(var(--mp-nav-h) + 56px);
+  left: 26px;
+}
+
+.mp.is-player.is-drawer:not(.is-returning) .mp-count {
+  left: 26px;
+}
+
+/* ---------- Blo 左上歌单信息块（.mp-meta） ---------- */
+.mp-meta {
+  position: absolute;
+  top: calc(var(--mp-nav-h) + 24px);
+  left: 32px;
+  z-index: 12;
+  max-width: 280px;
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.55s var(--mp-ease);
+}
+
+.mp.is-intro .mp-meta,
+.mp.is-booting .mp-meta,
+.mp.is-player .mp-meta,
+.mp.is-returning .mp-meta,
+.mp.is-drawer .mp-meta {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.mp-meta-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mp-soft);
+}
+
+.mp-meta-kicker i {
+  font-style: normal;
+  opacity: 0.45;
+}
+
+.mp-meta-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mp-ink);
+  opacity: 0.72;
+}
+
+.mp-meta-title {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: var(--mp-ink);
+}
+
+.mp-meta-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--mp-soft);
+}
+
+.mp-meta-facts > div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.mp-meta-facts > div[hidden] {
+  display: none;
+}
+
+.mp-meta-facts dt {
+  width: 42px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: rgba(22, 23, 26, 0.44);
+}
+
+.mp-meta-facts dd {
+  margin: 0;
+  color: var(--mp-ink);
+}
+
+.mp-meta-warn dd {
+  color: #8c4a27;
+}
+
+/* ---------- 3D 舞台（全屏无框；抽屉展开时按 Blo 规则右移半个抽屉宽） ---------- */
+.mp-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  contain: layout paint style;
+  transition: left 0.55s var(--mp-ease), right 0.55s var(--mp-ease);
+}
+
+.mp.is-drawer .mp-stage {
+  left: calc(var(--mp-drawer-w) / -2);
+  right: calc(var(--mp-drawer-w) / 2);
+}
+
+.mp.is-drawer .mp-rack-dock {
+  left: 0;
+  right: var(--mp-drawer-w);
+}
+
+.mp-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.mp.is-player .mp-gl {
+  cursor: default;
+}
+
+/* ---------- Blo 播放态大字幽灵水印 ---------- */
+.mp-ghost {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  z-index: 3;
+  width: 92%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-size: clamp(56px, 9.5vw, 148px);
+  line-height: 1.04;
+  letter-spacing: 0.04em;
+  color: rgba(22, 23, 26, 0.046);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.mp.is-player:not(.is-returning):not(.is-out) .mp-ghost {
+  opacity: 1;
+}
+
+/* ---------- Blo 双层歌词（底层深墨清晰可读，上层随 3D 盘面轮廓 clip-path 自动反白） ---------- */
+.mp-lyr {
+  position: absolute;
+  inset: var(--mp-nav-h) 0 var(--mp-bar-h) 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
+}
+
+.mp.is-player:not(.is-returning):not(.is-rise) .mp-lyr {
+  opacity: 1;
+}
+
+.mp.is-player.is-out .mp-lyr {
+  opacity: 0;
+}
+
+.mp-lyrics {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(600px, 56%);
+  margin: 0;
+  margin-left: calc(min(600px, 56%) / -2);
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  transition: transform 0.45s var(--mp-ease);
+  will-change: transform;
+}
+
+.mp-lyrics li {
+  padding: 7px 10px;
+  font-size: clamp(16px, 1.45vw, 21px);
+  line-height: 1.6;
+  letter-spacing: 0.03em;
+  color: rgba(22, 23, 26, 0.62);
+  transition: color 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
+}
+
+.mp-lyrics li.is-current {
+  font-size: clamp(20px, 1.85vw, 26px);
+  color: #16171a;
+}
+
+/* 上层反色歌词：仅在覆盖 3D 光盘区域内可见，深底上 crisp 亮白 */
+.mp-lyrics--on {
+  z-index: 2;
+}
+
+.mp-lyrics--on li {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.mp-lyrics--on li.is-current {
+  color: #ffffff;
+}
+
+/* ---------- Blo 架态每张光盘下方的曲目标签 .mp-cap ---------- */
+.mp-rail {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.mp:not(.is-rack) .mp-rail,
+.mp.is-intro .mp-rail {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.mp-cap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate3d(-9999px, 0, 0) translateX(-50%);
+  will-change: transform, opacity;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 190px;
+  padding: 16px 8px 4px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.32s ease;
+}
+
+.mp-cap::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 11px;
+  background: rgba(22, 23, 26, 0.24);
+  transform: translateX(-50%);
+}
+
+.mp-cap small {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(22, 23, 26, 0.56);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.mp-cap span {
+  font-size: 13px;
+  line-height: 1.35;
+  color: rgba(22, 23, 26, 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.mp-cap.is-current::before {
+  height: 13px;
+  background: rgba(22, 23, 26, 0.62);
+}
+
+.mp-cap.is-current small {
+  color: rgba(22, 23, 26, 0.74);
+}
+
+.mp-cap.is-current span {
+  font-size: 15px;
+  color: var(--mp-ink);
+}
+
+/* ---------- Blo 架态底栏（.mp-rack-dock） ---------- */
+.mp-rack-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 20px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 32px;
+  pointer-events: none;
+  transition: left 0.55s var(--mp-ease), opacity 0.35s ease, transform 0.45s var(--mp-ease);
+}
+
+.mp.is-intro .mp-rack-dock,
+.mp.is-booting .mp-rack-dock,
+.mp.is-player .mp-rack-dock,
+.mp.is-returning .mp-rack-dock {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+}
+
+.mp-rack-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.mp-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 6px;
+  border-radius: var(--bohe-glass-radius-pill, 9999px);
+  background: var(--bohe-glass-bg, rgba(255, 255, 255, 0.48));
+  backdrop-filter: var(--bohe-glass-blur);
+  -webkit-backdrop-filter: var(--bohe-glass-blur);
+}
+
+.mp-mini[hidden] {
+  display: none;
+}
+
+.mp-mini-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.mp-mini-art {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e3e5e9 center / cover no-repeat;
+}
+
+.mp-mini-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.mp-mini-meta b {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--mp-ink);
+}
+
+.mp-mini-meta i {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--mp-soft);
+}
+
+.mp-mini-time {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mp-soft);
+  padding-left: 4px;
+}
+
+.mp-mini-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(22, 23, 26, 0.08);
+}
+
+.mp-noaudio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--bohe-glass-radius-pill, 9999px);
+  background: var(--bohe-glass-bg, rgba(255, 255, 255, 0.48));
+  backdrop-filter: var(--bohe-glass-blur);
+  -webkit-backdrop-filter: var(--bohe-glass-blur);
+  font-size: 12px;
+  color: #7c4727;
+}
+
+.mp-noaudio-pill[hidden] {
+  display: none;
+}
+
+.mp-noaudio-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #b9693b;
+}
+
+.mp-rack-nav {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 8px 6px 16px;
+  border-radius: var(--bohe-glass-radius-pill, 9999px);
+  background: var(--bohe-glass-bg, rgba(255, 255, 255, 0.48));
+  backdrop-filter: var(--bohe-glass-blur);
+  -webkit-backdrop-filter: var(--bohe-glass-blur);
+}
+
+.mp-rack-hint {
+  font-size: 12px;
+  color: var(--mp-soft);
+}
+
+.mp-rack-counter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mp-soft);
+}
+
+.mp-rack-counter b {
+  font-weight: 400;
+  color: var(--mp-ink);
+}
+
+.mp-rack-counter i {
+  font-style: normal;
+  opacity: 0.45;
+}
+
+.mp-rack-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mp-rack-btns button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--mp-ink);
+  transition: background-color 0.2s ease;
+}
+
+.mp-rack-btns button:hover:not(:disabled) {
+  background: rgba(22, 23, 26, 0.07);
+}
+
+/* ---------- 右侧滑出歌单抽屉（blackH 清透水玻璃配方） ---------- */
+.mp-drawer-scrim {
+  position: absolute;
+  inset: var(--mp-nav-h) 0 0 0;
+  z-index: 22;
+  background: rgba(22, 23, 26, 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.mp.is-player .mp-drawer-scrim {
+  bottom: var(--mp-bar-h);
+}
+
+.mp-drawer {
+  position: absolute;
+  top: var(--mp-nav-h);
+  bottom: 0;
+  left: auto;
+  right: 0;
+  z-index: 26;
+  width: var(--mp-drawer-w);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 16px 16px;
+  background: var(--bohe-glass-bg, rgba(255, 255, 255, 0.48));
+  backdrop-filter: var(--bohe-glass-blur, blur(20px) saturate(1.25));
+  -webkit-backdrop-filter: var(--bohe-glass-blur, blur(20px) saturate(1.25));
+  transform: translateX(104%);
+  transition: transform 0.55s var(--mp-ease);
+}
+
+/* 播放态歌单严格止于底部播放栏上方，绝不侵占或遮挡播放栏 */
+.mp.is-player .mp-drawer {
+  bottom: var(--mp-bar-h);
+}
+
+.mp.is-drawer .mp-drawer {
+  transform: translateX(0);
+}
+
+.mp-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px 12px;
+}
+
+.mp-drawer-copy {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.mp-drawer-copy strong {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--mp-ink);
+}
+
+.mp-drawer-copy span {
+  font-size: 12px;
+  color: var(--mp-soft);
+}
+
+.mp-drawer-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--mp-soft);
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.mp-drawer-close:hover {
+  color: var(--mp-ink);
+  background: rgba(22, 23, 26, 0.06);
+}
+
+.mp-drawer-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  margin-bottom: 12px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--mp-soft);
+}
+
+.mp-drawer-search input {
+  width: 100%;
+  border: 0;
+  background: none;
+  outline: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--mp-ink);
+}
+
+.mp-drawer-search input::placeholder {
+  color: rgba(22, 23, 26, 0.42);
+}
+
+.mp-drawer-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 2px 12px 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mp-drawer-list button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 24px 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  text-align: left;
+  transition: background-color 0.2s ease;
+}
+
+.mp-drawer-list button:hover {
+  background: rgba(255, 255, 255, 0.56);
+}
+
+.mp-drawer-list button[aria-current="true"] {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.mp-drawer-list .idx {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mp-soft);
+}
+
+.mp-drawer-list .cov {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #e4e6ea;
+}
+
+.mp-drawer-list .txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.mp-drawer-list .nm {
+  font-size: 14px;
+  color: var(--mp-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mp-drawer-list .ar {
+  font-size: 12px;
+  color: var(--mp-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mp-drawer-list .st {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(22, 23, 26, 0.52);
+  white-space: nowrap;
+}
+
+/* ---------- Blo 底部完整播放导航栏（.mp-bar，blackH 清透水玻璃配方） ---------- */
+.mp-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  height: var(--mp-bar-h);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 28px;
+  background: var(--bohe-glass-bg, rgba(255, 255, 255, 0.48));
+  backdrop-filter: var(--bohe-glass-blur, blur(20px) saturate(1.25));
+  -webkit-backdrop-filter: var(--bohe-glass-blur, blur(20px) saturate(1.25));
+  transform: translateY(104%);
+  transition: transform 0.55s var(--mp-ease), left 0.55s var(--mp-ease);
+}
+
+.mp.is-player:not(.is-returning) .mp-bar {
+  transform: translateY(0);
+}
+
+/* 左侧：44px 封面 + 曲名/艺人/无音源标注 */
+.mp-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  width: clamp(190px, 22vw, 290px);
+  flex: 0 0 auto;
+}
+
+.mp-thumb {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #e2e4e8 center / cover no-repeat;
+  overflow: hidden;
+}
+
+.mp-thumb-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(22, 23, 26, 0.42);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.mp-thumb:hover .mp-thumb-hint {
+  opacity: 1;
+}
+
+.mp-nowtxt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.mp-nowtxt b {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--mp-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mp-nowsub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mp-nowsub i {
+  font-size: 12px;
+  font-style: normal;
+  color: var(--mp-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mp-bar-noaudio {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-style: normal;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(185, 105, 59, 0.12);
+  color: #7c4727;
+}
+
+.mp-bar-noaudio[hidden] {
+  display: none;
+}
+
+/* 中央播放控制组 */
+.mp-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.mp-ctrl button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--mp-ink);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.mp-ctrl button:hover:not(:disabled) {
+  background: rgba(22, 23, 26, 0.06);
+}
+
+.mp-ctrl .mp-ctrl-play {
+  width: 38px;
+  height: 38px;
+  background: var(--mp-ink);
+  color: #ffffff;
+}
+
+.mp-ctrl .mp-ctrl-play:hover:not(:disabled) {
+  background: #2b2d33;
+}
+
+.mp-ico-pause {
+  display: none;
+}
+
+.mp.is-playing .mp-ico-play {
+  display: none;
+}
+
+.mp.is-playing .mp-ico-pause {
+  display: block;
+}
+
+.mp-ctrl-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: rgba(22, 23, 26, 0.12);
+}
+
+.mp-ctrl-sub {
+  color: var(--mp-soft) !important;
+}
+
+.mp-ctrl-sub.is-on,
+.mp-ctrl-sub:hover:not(:disabled) {
+  color: var(--mp-ink) !important;
+}
+
+/* 进度条 + Blo 弹性 SVG 拉扯线 .mp-seek-ink */
+.mp-prog {
+  flex: 1 1 auto;
+  min-width: 140px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mp-prog time {
+  width: 38px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mp-soft);
+}
+
+.mp-prog time:last-of-type {
+  text-align: right;
+}
+
+.mp-line {
+  position: relative;
+  flex: 1 1 auto;
+  height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+/* 一体化弹性水墨琴弦画布（同一根弦：播放时声波共振 + 泛音丝带，拖动时按住琴弦拉出 Blo 弹性弓，松手余震回弹） */
+.mp-string-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.mp-seek-preview {
+  position: absolute;
+  bottom: 100%;
+  transform: translate(-50%, -6px);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--mp-ink);
+  color: #fff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.mp-seek {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mp-seek:disabled {
+  cursor: not-allowed;
+}
+
+/* 右侧：音量弹层 + 返回唱片架 */
+.mp-bar-extra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.mp-vol {
+  position: relative;
+}
+
+.mp-vol-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--mp-ink);
+}
+
+.mp-vol-trigger:hover {
+  background: rgba(22, 23, 26, 0.06);
+}
+
+.mp-ico-muted {
+  display: none;
+}
+
+.mp.is-muted .mp-ico-vol {
+  display: none;
+}
+
+.mp.is-muted .mp-ico-muted {
+  display: block;
+}
+
+.mp-vol-pop {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  padding: 12px 0 10px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: var(--bohe-glass-bg, rgba(255, 255, 255, 0.62));
+  backdrop-filter: var(--bohe-glass-blur);
+  -webkit-backdrop-filter: var(--bohe-glass-blur);
+}
+
+.mp-vol-pop[hidden] {
+  display: none;
+}
+
+.mp-vol-val {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mp-soft);
+}
+
+.mp-vol-track {
+  position: relative;
+  width: 24px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mp-vol-rail {
+  position: relative;
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: rgba(22, 23, 26, 0.14);
+  overflow: hidden;
+}
+
+.mp-vol-rail i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 80%;
+  background: var(--mp-ink);
+}
+
+.mp-vol-range {
+  position: absolute;
+  width: 92px;
+  height: 24px;
+  transform: rotate(-90deg);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mp-vol-mute {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.mp-rack-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--bohe-glass-radius-pill, 9999px);
+  background: rgba(255, 255, 255, 0.56);
+  font-size: 13px;
+  color: var(--mp-ink);
+  transition: background-color 0.2s ease;
+}
+
+.mp-rack-btn:hover,
+.mp-playlist-btn[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.88);
+}
+
+/* ---------- 轻提示与版本号（确保永不被遮裁） ---------- */
+.mp-status {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--mp-bar-h) + 18px);
+  z-index: 30;
+  margin: 0;
+  padding: 7px 16px;
+  border-radius: var(--bohe-glass-radius-pill, 9999px);
+  background: var(--bohe-glass-bg-dark, rgba(22, 26, 36, 0.72));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #f8fafd;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  transform: translate(-50%, 8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.mp-status.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.mp.is-intro .mp-version,
+.mp.is-booting .mp-version {
+  opacity: 0;
+}
+
+.mp-version {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 15;
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(22, 23, 26, 0.36);
+  pointer-events: none;
+}
+
+.mp.is-player .mp.is-intro .mp-version,
+.mp.is-booting .mp-version {
+  opacity: 0;
+}
+
+.mp-version {
+  left: auto;
+  bottom: auto;
+  right: 24px;
+  top: calc(var(--mp-nav-h) + 12px);
+  transform: none;
+}
+
+/* ---------- 移动端 / 窄屏适配（<= 900px，零横向溢出） ---------- */
+@media (max-width: 900px) {
+  .mp {
+    --mp-nav-h: 60px;
+    --mp-bar-h: 112px;
+    --mp-drawer-w: min(86vw, 336px);
+  }
+
+  .masthead__inner.is-music-bar {
+    gap: 6px;
+  }
+
+  .masthead__music {
+    height: 32px;
+    padding: 0 4px;
+    gap: 2px;
+    flex: 0 0 auto;
+    max-width: none;
+  }
+
+  .masthead__music .mp-drawer-toggle {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .masthead__music .mp-drawer-toggle .mp-ico {
+    width: 14px;
+    height: 14px;
+  }
+
+  .masthead__music .mp-tabs-sep,
+  .masthead__music .mp-tabs-list {
+    display: none;
+  }
+
+  .masthead__inner.is-music-bar .masthead__right {
+    flex: 1 1 auto;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .masthead__inner.is-music-bar .nav-pill {
+    height: 32px;
+    max-width: none;
+    min-width: 0;
+    flex: 0 1 auto;
+    padding: 0 4px;
+    gap: 2px;
+  }
+
+  .masthead__inner.is-music-bar .nav-pill__link {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .masthead__inner.is-music-bar .nav-icon-btn {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+  }
+
+  .mp-meta {
+    top: calc(var(--mp-nav-h) + 16px);
+    left: 16px;
+  }
+
+  .mp-meta-title {
+    font-size: 24px;
+    margin-bottom: 8px;
+  }
+
+  .mp.is-intro .mp-version,
+.mp.is-booting .mp-version {
+  opacity: 0;
+}
+
+.mp-version {
+    display: none;
+  }
+
+  /* 窄屏抽屉覆盖滑出 + 半透明遮罩 */
+  .mp.is-drawer .mp-stage {
+    left: 0;
+    right: 0;
+  }
+
+  .mp.is-drawer .mp-rack-dock {
+    left: 0;
+    right: 0;
+  }
+
+  .mp.is-drawer .mp-drawer-scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .mp-lyrics {
+    width: 86%;
+    margin-left: -43%;
+  }
+
+  .mp-lyrics li {
+    font-size: 15px;
+    padding: 5px 8px;
+  }
+
+  .mp-lyrics li.is-current {
+    font-size: 18px;
+  }
+
+  .mp.is-player:not(.is-returning) .mp-count {
+    left: 10px;
+    top: calc(var(--mp-nav-h) + 18px);
+  }
+
+  .mp-rack-dock {
+    bottom: 14px;
+    padding: 0 14px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .mp-rack-hint {
+    display: none;
+  }
+
+  /* Blo 窄屏两行 Grid 底部播放导航栏 */
+  .mp-bar {
+    height: var(--mp-bar-h);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 8px 14px 12px;
+  }
+
+  .mp-prog {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .mp-now {
+    grid-column: 1;
+    grid-row: 2;
+    width: auto;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .mp-thumb {
+    width: 38px;
+    height: 38px;
+  }
+
+  .mp-ctrl {
+    grid-column: 2;
+    grid-row: 2;
+    gap: 2px;
+  }
+
+  .mp-ctrl-sep,
+  .mp-ctrl-sub {
+    display: none !important;
+  }
+
+  .mp-bar-extra {
+    grid-column: 3;
+    grid-row: 2;
+    gap: 4px;
+  }
+
+  .mp-vol {
+    display: none;
+  }
+
+  .mp-rack-btn {
+    padding: 0 10px;
+    height: 32px;
+    font-size: 12px;
+  }
+}

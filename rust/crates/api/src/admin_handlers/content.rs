@@ -32,6 +32,7 @@ fn list_posts_admin_impl(
     ctx: &AppCtx,
     kind: &str,
     query: &HashMap<String, String>,
+    viewer: Option<&Claims>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
     let conn = ctx.conn();
     let page = q(query, "page")
@@ -44,6 +45,12 @@ fn list_posts_admin_impl(
     let offset = (page - 1) * page_size;
     let mut where_sql = String::from("WHERE p.type=?1");
     let mut args: Vec<String> = vec![kind.to_string()];
+    if let Some(v) = viewer
+        && ["author", "contributor"].contains(&v.role.as_str())
+    {
+        args.push(v.id.clone());
+        where_sql.push_str(&format!(" AND p.author_id=?{}", args.len()));
+    }
     if let Some(status) = q(query, "status").filter(|s| !s.is_empty()) {
         where_sql.push_str(&format!(" AND p.status=?{}", args.len() + 1));
         args.push(status.to_string());
@@ -100,8 +107,13 @@ pub async fn admin_posts_list(
     headers: HeaderMap,
     Query(query): QueryMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
-    list_posts_admin_impl(&ctx, "post", &query)
+    let claims = require_role(
+        &ctx,
+        &headers,
+        false,
+        &["admin", "editor", "author", "contributor"],
+    )?;
+    list_posts_admin_impl(&ctx, "post", &query, Some(&claims))
 }
 
 pub async fn admin_pages_list(
@@ -109,15 +121,25 @@ pub async fn admin_pages_list(
     headers: HeaderMap,
     Query(query): QueryMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
-    list_posts_admin_impl(&ctx, "page", &query)
+    let claims = require_role(
+        &ctx,
+        &headers,
+        false,
+        &["admin", "editor", "author", "contributor"],
+    )?;
+    list_posts_admin_impl(&ctx, "page", &query, Some(&claims))
 }
 
 pub async fn admin_posts_recent(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    let claims = require_role(
+        &ctx,
+        &headers,
+        false,
+        &["admin", "editor", "author", "contributor"],
+    )?;
     let conn = ctx.conn();
     let sql = r#"
         SELECT p.id, p.title, p.slug, p.type, p.status, p.visibility, p.excerpt, p.excerpt_auto, p.cover_image,
@@ -128,7 +150,14 @@ pub async fn admin_posts_recent(
         WHERE p.type='post' ORDER BY p.updated_at DESC, p.created_at DESC LIMIT 5
     "#;
     let mut items = Vec::new();
-    if let Ok(mut stmt) = conn.prepare(sql)
+    let restrict = ["author", "contributor"].contains(&claims.role.as_str());
+    if restrict {
+        if let Ok(mut stmt) = conn.prepare(&sql.replace("WHERE p.type='post'", "WHERE p.type='post' AND p.author_id=?1"))
+            && let Ok(rows) = stmt.query_map([&claims.id], admin_post_item)
+        {
+            for r in rows.flatten() { items.push(r); }
+        }
+    } else if let Ok(mut stmt) = conn.prepare(sql)
         && let Ok(rows) = stmt.query_map([], admin_post_item)
     {
         for r in rows.flatten() {
@@ -143,8 +172,63 @@ pub async fn admin_posts_get(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
-    admin_posts_get_sync(&ctx, &id).map(ok)
+    let claims = require_role(
+        &ctx,
+        &headers,
+        false,
+        &["admin", "editor", "author", "contributor"],
+    )?;
+    let item = admin_posts_get_sync(&ctx, &id)?;
+    if ["author", "contributor"].contains(&claims.role.as_str())
+        && item["author_id"].as_str() != Some(claims.id.as_str())
+    {
+        return Err(err(403, "没有权限查看该内容"));
+    }
+    Ok(ok(item))
+}
+
+fn json_object(value: &Value) -> Option<serde_json::Map<String, Value>> {
+    match value {
+        Value::Object(map) => Some(map.clone()),
+        Value::String(text) => serde_json::from_str::<Value>(text)
+            .ok()
+            .and_then(|v| v.as_object().cloned()),
+        _ => None,
+    }
+}
+
+fn merge_post_fields(existing_raw: Option<&str>, body: &Value) -> Option<String> {
+    let has_fields = body.get("fields").is_some();
+    let has_theme = body.get("themeFields").is_some();
+    if !has_fields && !has_theme {
+        return None;
+    }
+    let existing = existing_raw
+        .and_then(|text| serde_json::from_str::<Value>(text).ok())
+        .and_then(|v| v.as_object().cloned())
+        .unwrap_or_default();
+    let mut out = serde_json::Map::new();
+    if has_fields {
+        // 保留主题/插件写入的结构化字段；普通键以编辑器提交的列表为准，删掉即删除。
+        for (key, value) in &existing {
+            if value.is_array() || value.is_object() {
+                out.insert(key.clone(), value.clone());
+            }
+        }
+        if let Some(map) = body.get("fields").and_then(json_object) {
+            for (key, value) in map {
+                out.insert(key, value);
+            }
+        }
+    } else {
+        out = existing;
+    }
+    if let Some(map) = body.get("themeFields").and_then(json_object) {
+        for (key, value) in map {
+            out.insert(key, value);
+        }
+    }
+    Some(Value::Object(out).to_string())
 }
 
 fn admin_posts_get_sync(ctx: &AppCtx, id: &str) -> Result<Value, (StatusCode, Json<Value>)> {
@@ -163,7 +247,13 @@ fn admin_posts_get_sync(ctx: &AppCtx, id: &str) -> Result<Value, (StatusCode, Js
     let content: Option<String> = row.get("content").unwrap_or(None);
     item["content"] = json!(content.unwrap_or_default());
     let fields_raw: Option<String> = row.get("fields").unwrap_or(None);
-    item["fields"] = json!(fields_raw.unwrap_or_else(|| "{}".into()));
+    let fields_raw = fields_raw.unwrap_or_else(|| "{}".into());
+    let fields_obj: Value = serde_json::from_str::<Value>(&fields_raw)
+        .ok()
+        .filter(|v| v.is_object())
+        .unwrap_or_else(|| json!({}));
+    item["fields"] = json!(fields_raw);
+    item["themeFields"] = fields_obj;
     item["cover_image"] = json!(row.get::<_, Option<String>>("cover_image").unwrap_or(None));
     item["allow_ping"] = json!(
         row.get::<_, Option<i64>>("allow_ping")
@@ -204,7 +294,6 @@ fn admin_posts_get_sync(ctx: &AppCtx, id: &str) -> Result<Value, (StatusCode, Js
             .filter_map(|c| c["id"].as_str().map(String::from))
             .collect::<Vec<_>>()
     );
-    item["themeFields"] = json!({});
     item["pluginFields"] = json!({});
     Ok(item)
 }
@@ -290,6 +379,9 @@ pub async fn admin_post_create(
     }
     let kind = as_str(body.get("type")).unwrap_or_else(|| "post".into());
     let kind = if kind == "page" { "page" } else { "post" };
+    if kind == "page" && !["admin", "editor"].contains(&claims.role.as_str()) {
+        return Err(err(403, "没有权限创建独立页面"));
+    }
     let status_raw = as_str(body.get("status")).unwrap_or_else(|| "draft".into());
     if !["draft", "published", "pending"].contains(&status_raw.as_str()) {
         return Err(err(400, "无效内容状态，仅支持 draft/published/pending"));
@@ -371,7 +463,7 @@ pub async fn admin_post_create(
                 .unwrap_or_default()
         });
     let primary_cat = category_ids.first().cloned();
-    let fields = body.get("fields").cloned().unwrap_or(json!({})).to_string();
+    let fields = merge_post_fields(None, &body).unwrap_or_else(|| "{}".into());
     let template = as_str(body.get("template")).unwrap_or_default();
     let parent_id = as_str(body.get("parentId")).filter(|s| !s.is_empty());
     let sticky = if as_bool(body.get("sticky"), false) {
@@ -463,7 +555,9 @@ pub async fn admin_post_update(
     let Some((old_status, author_id)) = existing else {
         return Err(err(404, "内容不存在"));
     };
-    if claims.role == "contributor" && author_id.as_deref() != Some(claims.id.as_str()) {
+    if ["author", "contributor"].contains(&claims.role.as_str())
+        && author_id.as_deref() != Some(claims.id.as_str())
+    {
         return Err(err(403, "没有权限编辑该内容"));
     }
     let now = sql_now();
@@ -635,11 +729,18 @@ pub async fn admin_post_update(
         let can_create = ["admin", "editor"].contains(&claims.role.as_str());
         upsert_post_tags(&conn, &id, &names, can_create)?;
     }
-    if let Some(fields) = body.get("fields") {
-        let _ = conn.execute(
-            "UPDATE posts SET fields=?1 WHERE id=?2",
-            params![fields.to_string(), id],
-        );
+    if body.get("fields").is_some() || body.get("themeFields").is_some() {
+        let existing_fields: Option<String> = conn
+            .query_row("SELECT COALESCE(fields, '{}') FROM posts WHERE id=?1", [&id], |r| {
+                r.get::<_, String>(0)
+            })
+            .ok();
+        if let Some(fields) = merge_post_fields(existing_fields.as_deref(), &body) {
+            let _ = conn.execute(
+                "UPDATE posts SET fields=?1 WHERE id=?2",
+                params![fields, id],
+            );
+        }
     }
     if let Some(v) = body.get("publishedAt") {
         let date = if v.is_null() {
@@ -744,7 +845,28 @@ pub async fn admin_posts_batch(
         return Err(err(403, "投稿者不能发布文章"));
     }
     let conn = ctx.conn();
+    let mut updated = 0usize;
     for id in &ids {
+        let meta: Option<(Option<String>, Option<String>)> = conn
+            .query_row(
+                "SELECT author_id, type FROM posts WHERE id=?1",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .ok()
+            .flatten();
+        let Some((author_id, kind)) = meta else {
+            continue;
+        };
+        if ["author", "contributor"].contains(&claims.role.as_str()) {
+            if author_id.as_deref() != Some(claims.id.as_str()) {
+                continue;
+            }
+            if kind.as_deref() == Some("page") {
+                continue;
+            }
+        }
         match action.as_str() {
             "publish" => {
                 let _ = conn.execute("UPDATE posts SET status='published', published_at=COALESCE(NULLIF(published_at,''),?1) WHERE id=?2", params![sql_now(), id]);
@@ -754,6 +876,8 @@ pub async fn admin_posts_batch(
             }
             "delete" => {
                 let _ = conn.execute("DELETE FROM posts WHERE id=?1", [id]);
+                let _ = conn.execute("DELETE FROM post_tags WHERE post_id=?1", [id]);
+                let _ = conn.execute("DELETE FROM post_categories WHERE post_id=?1", [id]);
             }
             "sticky" => {
                 let _ = conn.execute("UPDATE posts SET sticky=1 WHERE id=?1", [id]);
@@ -773,10 +897,11 @@ pub async fn admin_posts_batch(
             }
             _ => {}
         }
+        updated += 1;
     }
     drop(conn);
     ctx.bump_render_version();
-    Ok(ok(json!({"updated": ids.len()})))
+    Ok(ok(json!({"updated": updated})))
 }
 
 pub async fn admin_pages_reorder(
@@ -784,7 +909,7 @@ pub async fn admin_pages_reorder(
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, true)?;
+    require_role(&ctx, &headers, true, &["admin", "editor"])?;
     let body = parse_body(&body)?;
     let items = body.as_array().cloned().unwrap_or_default();
     let conn = ctx.conn();

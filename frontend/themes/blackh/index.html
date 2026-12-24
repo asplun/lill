@@ -1,0 +1,28 @@
+<div id="root" class="home-shell"></div>
+<noscript>
+<main id="main" class="paper-main">
+  <h1 class="article-title">{$theme.heroTitle|default:'薄荷 BOHE'}</h1>
+  <p class="article-note">{$theme.heroSubtitle|default:$site.description}</p>
+  <div class="post-grid">
+    {loop $posts as $post}
+    <a class="paper-card" href="{$post.url}">
+      {if $post.cover_image}<span class="paper-card__media"><img src="{$post.cover_image}" alt="{$post.title}" loading="lazy" decoding="async"></span>{/if}
+      <span class="paper-card__body">
+        <span class="paper-card__meta"><span>{$post.category_name|default:'随笔'}</span><span aria-hidden="true">·</span><span>{$post.published_at|date:'Y.m.d'}</span></span>
+        <span class="paper-card__title">{$post.title}</span>
+        <span class="paper-card__excerpt">{$post.excerpt}</span>
+      </span>
+    </a>
+    {/loop}
+  </div>
+</main>
+</noscript>
+<script type="module">
+import { bootHome } from '/themes/blackh/bridge.js?v=1.8.0';
+try {
+  await bootHome();
+} catch (err) {
+  console.error('[blackH] data bridge failed', err);
+}
+await import('/themes/blackh/assets/blackh-home.js?v=2.26.1');
+</script>

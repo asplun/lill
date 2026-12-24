@@ -1,0 +1,27 @@
+{include header}
+<script>document.body.classList.add('bh-inner');</script>
+<main id="main" class="paper-main paper-main--wide">
+  <header class="page-head">
+    <span class="page-head__watermark" aria-hidden="true">SEARCH</span>
+    <div class="page-head__copy">
+      <h1 class="page-head__title">{$page.title|default:'搜索'}</h1>
+    </div>
+  </header>
+  <form class="search-form" method="get" action="{$theme.searchPageUrl|default:'/search'}" role="search">
+    <label class="sr-only" for="search-page-input">站内搜索</label>
+    <input class="search-form__input" id="search-page-input" type="search" name="q" value="{$keyword}" placeholder="输入关键词" autocomplete="off">
+    <button class="glass-button" type="submit">搜索</button>
+  </form>
+  {if $posts && $posts.length}
+  <div class="bohe-card-grid">
+    {loop $posts as $post}{include post-card}{/loop}
+  </div>
+  {include pagination}
+  {else}
+  <div class="archive-empty">
+    <p class="archive-empty__title">没有找到相关的字。</p>
+    <p class="archive-empty__note">换个词再找找，或者回到首页慢慢逛。</p>
+  </div>
+  {/if}
+</main>
+{include footer}

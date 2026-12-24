@@ -1,0 +1,12 @@
+{include header}
+<main class="mx-main" id="main-content" tabindex="-1">
+  <article class="mx-article" data-mx-dither-card data-mx-seed="page-{$post.slug|default:$post.id}" data-mx-cat="page">
+    <header class="mx-article-head">
+      <div class="mx-card-dither mx-card-dither--head" aria-hidden="true"></div>
+      <h1 class="mx-article-title">{$post.title}</h1>
+    </header>
+    <div class="mx-prose">{$post.html_content|raw}</div>
+  </article>
+  {include comments}
+</main>
+{include footer}

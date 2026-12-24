@@ -1,0 +1,159 @@
+/* ==========================================================================
+   blackH · 胶囊液态金属边框（参考 Inspora liquid-metal 流动镜面铬边）
+   - 贴合所有导航胶囊：首页顶栏 nav-pill / 滚动悬浮 nav-capsule-bubble /
+     内页 nav-pill / 音乐页歌单 masthead__center
+   - 只画 1.2px 金属环，不改变胶囊底色与磨砂材质；
+     ::before 挂 z-index:2，底部选中墨线 z-index:3 保持压在金属环之上
+   - 动效：镜像铬带绕胶囊缓慢流动（--lm-angle），逆向高光弧扫过（--lm-glint-angle）
+   ========================================================================== */
+@property --lm-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --lm-glint-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+:root {
+  --lm-hi: #ffffff;
+  --lm-hi2: #f7fafd;
+  --lm-mid: #b7c1d0;
+  --lm-mid2: #8e99aa;
+  --lm-deep: #626d7e;
+  --lm-dark: #3f4754;
+  --lm-rim-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.10) 34%,
+    rgba(15, 20, 30, 0) 56%,
+    rgba(10, 14, 22, 0.28) 100%
+  );
+}
+html[data-theme='dark'] {
+  --lm-hi: #ffffff;
+  --lm-hi2: #edf3fb;
+  --lm-mid: #b3bfd1;
+  --lm-mid2: #8d99ac;
+  --lm-deep: #596576;
+  --lm-dark: #6f798a;
+  --lm-rim-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.14) 36%,
+    rgba(8, 12, 18, 0) 58%,
+    rgba(0, 0, 0, 0.24) 100%
+  );
+}
+
+.nav-pill::before,
+.masthead__center::before,
+.nav-capsule-bubble.bohe-bubble-surface::before,
+.nav-icon-btn:not(.theme-toggle)::before,
+.nav-admin-btn:not(.theme-toggle)::before,
+.nmc-surface::before,
+.nav-toggle::before,
+.nav-popover::before,
+.nav-submenu::before,
+.nav-submenu-flyout::before,
+.nav-capsule-submenu::before,
+.theme-switch::before {
+  content: '';
+  position: absolute;
+  top: 0.5px;
+  left: calc(var(--nav-scroll, 0px) + 0.5px);
+  width: calc(100% - 1px);
+  height: calc(100% - 1px);
+  box-sizing: border-box;
+  border-radius: inherit;
+  padding: 1.2px;
+  --lm-rim-flow: conic-gradient(
+    from var(--lm-angle) at 50% 50%,
+    var(--lm-mid) 0deg,
+    var(--lm-hi2) 18deg,
+    var(--lm-mid2) 40deg,
+    var(--lm-deep) 60deg,
+    var(--lm-hi) 85deg,
+    var(--lm-mid) 100deg,
+    var(--lm-deep) 120deg,
+    var(--lm-mid2) 140deg,
+    var(--lm-hi2) 158deg,
+    var(--lm-mid) 175deg,
+    var(--lm-dark) 180deg,
+    var(--lm-mid) 185deg,
+    var(--lm-hi2) 202deg,
+    var(--lm-mid2) 220deg,
+    var(--lm-deep) 240deg,
+    var(--lm-mid) 260deg,
+    var(--lm-hi) 275deg,
+    var(--lm-deep) 300deg,
+    var(--lm-mid2) 320deg,
+    var(--lm-hi2) 340deg,
+    var(--lm-mid) 360deg
+  );
+  --lm-rim-glint: conic-gradient(
+    from var(--lm-glint-angle) at 50% 50%,
+    rgba(255, 255, 255, 0) 0deg,
+    rgba(255, 255, 255, 0) 34deg,
+    rgba(255, 255, 255, 0.38) 44deg,
+    rgba(255, 255, 255, 0.95) 51deg,
+    rgba(255, 255, 255, 0.38) 58deg,
+    rgba(255, 255, 255, 0) 68deg,
+    rgba(255, 255, 255, 0) 360deg
+  );
+  background-image: var(--lm-rim-glint), var(--lm-rim-sheen), var(--lm-rim-flow);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+  animation:
+    lm-rim-flow 7s linear infinite,
+    lm-rim-glint 4.6s linear infinite reverse;
+}
+
+@keyframes lm-rim-flow {
+  from { --lm-angle: 0deg; }
+  to { --lm-angle: 360deg; }
+}
+@keyframes lm-rim-glint {
+  from { --lm-glint-angle: 0deg; }
+  to { --lm-glint-angle: 360deg; }
+}
+
+/* 顶栏图标按钮 / 音乐胶囊 / 移动端菜单 / 夜间切换滑块：全部套同一圈流动液态金属 */
+.nav-icon-btn,
+.nav-admin-btn {
+  position: relative;
+}
+.theme-switch::before {
+  /* 盖在 WebGL 开关画布（z-index:4）之上，沿开关本体轮廓走一圈 */
+  z-index: 5;
+}
+
+/* 选中墨线保持在金属环之上，避免底边被铬边压暗 */
+.nav-pill > .nav-indicator-viewport,
+.masthead__center > .nav-indicator-viewport,
+.nav-capsule-bubble > .nav-indicator-viewport {
+  z-index: 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-pill::before,
+  .masthead__center::before,
+  .nav-capsule-bubble.bohe-bubble-surface::before,
+  .nav-icon-btn:not(.theme-toggle)::before,
+  .nav-admin-btn:not(.theme-toggle)::before,
+  .nmc-surface::before,
+  .nav-toggle::before,
+  .nav-popover::before,
+  .nav-submenu::before,
+  .nav-submenu-flyout::before,
+  .nav-capsule-submenu::before,
+  .theme-switch::before {
+    animation: none;
+  }
+}

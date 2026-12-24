@@ -6,8 +6,8 @@
   --text:#232c31;--text-light:#566871;--text-lighter:#62757e;--text-secondary:#566871;--muted:#62757e;
   --border:#d0dcdf;--border-light:rgba(183,201,207,.4);
   --radius:24px;--radius-sm:10px;--radius-lg:32px;
-  --shadow-sm:0 1px 2px #213f4705;--shadow:0 3px 18px #24434c03;
-  --shadow-md:0 8px 24px #24434c09;--shadow-lg:0 16px 48px #24434c12;--shadow-xl:0 24px 70px #172b3730;
+  ;;
+  ;;;
   --transition:background-color .16s,color .16s,border-color .16s;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
   color:var(--text);font-size:14px;line-height:1.65;font-synthesis:none;
@@ -34,7 +34,7 @@ button,a{touch-action:manipulation}
 .brand-mark{width:28px;height:28px;color:#56707e}
 .sidebar-menu{flex:1;min-height:0;padding:0 14px 16px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .menu-section{padding:18px 12px 8px;color:var(--text-lighter);font-size:11px;letter-spacing:.05em}
-.menu-item{display:flex;align-items:center;gap:12px;padding:9px 14px;color:var(--text-light);border-radius:14px;min-height:40px;font-size:13px;margin:2px 0;transition:var(--transition)}
+.menu-item{display:flex;align-items:center;gap:12px;padding:9px 14px;color:var(--text-light);border-radius:14px;min-height:40px;font-size:13px;margin:2px 0;transition: var(--transition)}
 .menu-item svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
 .menu-item span{min-width:0}
 .menu-item:hover,.menu-item.active{color:var(--text);background:#ffffffb3}
@@ -59,7 +59,7 @@ button,a{touch-action:manipulation}
 .menu-toggle,.sidebar-close,.sidebar-scrim{display:none}
 
 /* 操作与表单 */
-.btn{display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:38px;padding:9px 19px;border:1px solid transparent;border-radius:999px;font-size:12px;font-weight:550;line-height:1.5;transition:var(--transition);text-align:center}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:38px;padding:9px 19px;border:1px solid transparent;border-radius:999px;font-size:12px;font-weight:550;line-height:1.5;transition: var(--transition);text-align:center}
 .btn-primary{background:var(--primary);color:#fff}
 .btn-primary:hover{background:var(--primary-dark)}
 .btn-outline{background:#ffffffa6;color:var(--text);border-color:#ffffffb3}
@@ -74,7 +74,7 @@ button,a{touch-action:manipulation}
 .text-button{color:var(--text-light);font-size:11px;white-space:nowrap}
 .text-button:hover,.title-button:hover{color:#284d5c;text-decoration:underline;text-underline-offset:4px}
 .title-button{font-size:14px;overflow-wrap:anywhere}
-.card{background:var(--surface);border:1px solid #ffffff96;border-radius:var(--radius);padding:24px;margin-bottom:20px;min-width:0;box-shadow:var(--shadow)}
+.card{background:var(--surface);border:1px solid #ffffff96;border-radius:var(--radius);padding:24px;margin-bottom:20px;min-width:0;}
 .card-title{font-size:16px;font-weight:550;margin-bottom:20px}
 .toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px}
 .list-filters{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto;min-width:min(100%,520px)}
@@ -85,7 +85,7 @@ button,a{touch-action:manipulation}
 .toolbar select,.toolbar input[type=text]{max-width:100%;padding:8px 12px;background:#fff9;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px}
 .form-group{margin-bottom:18px;min-width:0}
 .form-group label{display:block;margin-bottom:7px;font-size:13px;font-weight:550}
-.form-group input,.form-group textarea,.form-group select{width:100%;min-height:42px;padding:10px 13px;border:1px solid var(--border);border-radius:var(--radius-sm);background:#ffffffb3;transition:var(--transition)}
+.form-group input,.form-group textarea,.form-group select{width:100%;min-height:42px;padding:10px 13px;border:1px solid var(--border);border-radius:var(--radius-sm);background:#ffffffb3;transition: var(--transition)}
 .form-group input[type=checkbox],.form-group input[type=radio]{width:auto;min-height:auto;accent-color:var(--primary)}
 .form-group input[type=color]{width:68px;padding:5px;height:42px}
 .form-group textarea{resize:vertical;min-height:90px}
@@ -110,7 +110,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:16px;he
 .navigation-actions .btn{min-width:36px;min-height:36px;padding:6px}
 .settings-tabs,.filter-tabs{display:flex;align-items:center;gap:4px;width:fit-content;max-width:100%;padding:5px;border:1px solid #ffffffb3;background:#ffffff61;border-radius:999px;overflow-x:auto;scrollbar-width:none}
 .settings-tabs{margin-bottom:24px}
-.settings-tab,.filter-tab{padding:8px 17px;border:0;border-radius:999px;background:none;color:var(--text-light);font-size:12px;white-space:nowrap;transition:var(--transition)}
+.settings-tab,.filter-tab{padding:8px 17px;border:0;border-radius:999px;background:none;color:var(--text-light);font-size:12px;white-space:nowrap;transition: var(--transition)}
 .settings-tab:hover,.filter-tab:hover{background:#fff9;color:var(--text)}
 .settings-tab.active,.filter-tab.active{background:var(--primary);color:#fff}
 .batch-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;margin-bottom:16px;background:#f2f6f7;border:1px solid var(--border);border-radius:14px;font-size:12px}
@@ -200,7 +200,7 @@ td.actions .btn{margin:3px 0}
 .editor-side{border-left:1px solid var(--border);padding:20px;display:flex;flex-direction:column;gap:16px;background:#edf3f480}
 .form-group .editor-title{font-size:21px;font-weight:550;padding:12px 14px;background:#ffffff85}
 .editor-toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;background:#edf3f4;border:1px solid var(--border);border-bottom:0;border-radius:12px 12px 0 0}
-.tb{background:#ffffffb3;border:1px solid var(--border-light);border-radius:6px;padding:6px 9px;font-size:12px;line-height:1.4;transition:var(--transition)}
+.tb{background:#ffffffb3;border:1px solid var(--border-light);border-radius:6px;padding:6px 9px;font-size:12px;line-height:1.4;transition: var(--transition)}
 .tb:hover{background:#fff;border-color:#8da4ae}
 .tb-group{display:flex;gap:4px;padding-right:6px;margin-right:2px;border-right:1px solid var(--border)}
 .tb-right{margin-left:auto;display:flex;gap:6px;align-items:center}
@@ -270,7 +270,7 @@ td.actions .btn{margin:3px 0}
 .media-card .mm{font-size:10px;color:var(--text-light)}
 .media-card .ma{padding:0 12px 12px}
 .media-modal{position:fixed;inset:0;z-index:1500;background:#1f323977;display:flex;align-items:center;justify-content:center;padding:24px}
-.media-modal-box{background:#f1f6f7;border:1px solid #fff;border-radius:24px;box-shadow:var(--shadow-xl);width:min(880px,100%);max-height:85dvh;display:flex;flex-direction:column;overflow:hidden}
+.media-modal-box{background:#f1f6f7;border:1px solid #fff;border-radius:24px;;width:min(880px,100%);max-height:85dvh;display:flex;flex-direction:column;overflow:hidden}
 .media-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border);font-size:14px}
 .mm-actions{display:flex;gap:8px;align-items:center}
 .media-modal-body{padding:20px;overflow:auto}
@@ -281,7 +281,7 @@ td.actions .btn{margin:3px 0}
 .mm-item span{display:block;font-size:11px;color:var(--text-light);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* 状态反馈 */
-.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:9999;max-width:calc(100vw - 32px);padding:12px 22px;border-radius:14px;color:#fff;font-size:13px;box-shadow:var(--shadow-lg);overflow-wrap:anywhere}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:9999;max-width:calc(100vw - 32px);padding:12px 22px;border-radius:14px;color:#fff;font-size:13px;;overflow-wrap:anywhere}
 .toast-success{background:#294d3d}.toast-error{background:#99343b}
 .empty{text-align:center;padding:48px 20px;color:var(--text-light);font-size:13px}
 .empty p{margin-bottom:18px}
@@ -382,7 +382,7 @@ td.actions .btn{margin:3px 0}
 
 /* 附件批量选择 */
 .media-card{position:relative}
-.media-select{position:absolute;top:8px;left:8px;z-index:2;display:flex;align-items:center;justify-content:center;width:26px;height:26px;background:#fffc;border-radius:8px;box-shadow:0 1px 4px #0002}
+.media-select{position:absolute;top:8px;left:8px;z-index:2;display:flex;align-items:center;justify-content:center;width:26px;height:26px;background:#fffc;border-radius:8px;}
 .media-select input{width:16px;height:16px;margin:0}
 
 /* 多分类：主分类下拉 + 附加分类复选框 */

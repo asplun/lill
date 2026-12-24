@@ -1,0 +1,49 @@
+<link rel="preload" as="font" href="/themes/blackh/assets/fonts/DingTalk-JinBuTi.woff2" type="font/woff2" crossorigin>
+<script>(function(){var t=null;try{t=localStorage.getItem('bohe-theme')}catch(e){}var d='{$theme.themeDefaultMode|default:'system'}';if(!t){t=d==='light'?'light':d==='dark'?'dark':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}var r=document.documentElement;r.setAttribute('data-theme',t);var p='{$page.type|default:'page'}',tpl='{$pageTemplate|default:''}',sl='{$page.slug|default:''}';var kind=p==='index'?'home':(tpl==='page-videos'||sl==='videos'?'videos':(tpl==='page-music'||sl==='music'?'music':(p==='moments'||p==='moment'||tpl==='page-moments'||sl==='moments'?'moments':'inner')));r.setAttribute('data-bh-page',kind);})();</script>
+<style>html[data-theme='light']{background:#f9f9fa;color:#16171a}html[data-theme='dark']{background:#18181b;color:#f4f4f6}html[data-bh-page='videos'],html[data-bh-page='videos'] body{background:#111319!important;color:#f4f5f7}</style>
+{if $theme.themeToggleEnabled == '0'}<style>.theme-toggle{display:none!important}</style>{/if}
+<meta name="theme-color" content="#f9f9fa">
+<meta name="color-scheme" content="light dark">
+<script>window.BH_HOME_BUNDLE='/themes/blackh/assets/blackh-home.js?v=2.26.1';</script>
+<script defer src="/themes/blackh/assets/js/nav-music.js?v=1.3.1"></script>
+<script defer src="/themes/blackh/assets/js/pjax.js?v=1.5.1"></script>
+<script defer src="/themes/blackh/assets/js/theme-toggle-gl.js?v=1.0.10"></script>
+<script defer src="/themes/blackh/assets/js/theme-mode.js?v=2.1.0"></script>
+{if $page.type == 'index'}
+<link rel="modulepreload" href="/themes/blackh/bridge.js?v=1.8.0">
+<link rel="modulepreload" href="/themes/blackh/assets/blackh-home.js?v=2.26.1">
+<link rel="stylesheet" href="/themes/blackh/assets/blackh-home.css?v=2.26.1">
+{if $theme.homeMusicEnabled == '0'}<style>.nav-music,.nav-music-mount{display:none!important}</style>{/if}
+{else}
+<link rel="stylesheet" href="/themes/blackh/assets/css/inner.css?v=2.8.1">
+{if $pageTemplate == 'page-music' || ($page.type == 'page' && $page.slug == 'music')}
+<link rel="stylesheet" href="/themes/blackh/assets/css/music-room.css?v=4.6.6">
+{else}
+<link rel="stylesheet" href="/themes/blackh/assets/css/nav-music.css?v=1.0.5">
+{/if}
+{if $theme.homeMusicEnabled == '0'}<style>.nav-music,.nav-music-mount{display:none!important}</style>{/if}
+{if $pageTemplate == 'page-gallery' || ($page.type == 'page' && $page.slug == 'gallery')}
+<link rel="stylesheet" href="/themes/blackh/assets/css/gallery-folders.css?v=6.0.1">
+<link rel="stylesheet" href="/themes/blackh/assets/css/faint-gallery.css?v=5.0.1">
+{/if}
+{if $pageTemplate == 'page-videos' || ($page.type == 'page' && $page.slug == 'videos') || $page.type == 'post'}
+<link rel="stylesheet" href="/themes/blackh/assets/css/videos.css?v=6.0.2">
+{/if}
+{if $page.type == 'post'}
+<link rel="stylesheet" href="/themes/blackh/assets/css/faint-gallery.css?v=5.0.1">
+{/if}
+{if $pageTemplate == 'page-articles' || ($page.type == 'page' && $page.slug == 'articles')}
+<link rel="stylesheet" href="/themes/blackh/assets/css/articles.css?v=2.1.0">
+{/if}
+{if $page.type == 'moments' || $page.type == 'moment' || $pageTemplate == 'page-moments' || ($page.type == 'page' && $page.slug == 'moments')}
+<link rel="stylesheet" href="/themes/blackh/assets/css/moments.css?v=3.2.0">
+{/if}
+{if $pageTemplate == 'page-douban' || $pageTemplate == 'page-bangumi' || ($page.type == 'page' && ($page.slug == 'douban' || $page.slug == 'bangumi' || $page.slug == 'bilibili'))}
+<link rel="stylesheet" href="/themes/blackh/assets/css/media-duo.css?v=3.2.1">
+{/if}
+{/if}
+<link rel="stylesheet" href="/themes/blackh/assets/css/water-surface.css?v=2.6.1">
+<script defer src="/themes/blackh/assets/js/water-surface.js?v=2.6.0"></script>
+<link rel="stylesheet" href="/themes/blackh/assets/css/pjax.css?v=1.0.3">
+<link rel="stylesheet" href="/themes/blackh/assets/css/dark-mode.css?v=1.9.9">
+<link rel="stylesheet" href="/themes/blackh/assets/css/liquid-metal.css?v=1.2.2">

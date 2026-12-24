@@ -6,7 +6,7 @@ pub async fn admin_comments_list(
     headers: HeaderMap,
     Query(query): QueryMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin", "editor"])?;
     let conn = ctx.conn();
     let page = q(&query, "page")
         .and_then(|v| v.parse::<i64>().ok())
@@ -71,7 +71,7 @@ pub async fn admin_comments_recent(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin", "editor"])?;
     let conn = ctx.conn();
     let mut items = Vec::new();
     if let Ok(mut stmt) = conn.prepare("SELECT c.id, c.content, c.status, c.created_at, p.title AS post_title, c.author_name FROM comments c LEFT JOIN posts p ON p.id=c.post_id ORDER BY c.created_at DESC LIMIT 5")
@@ -87,7 +87,7 @@ pub async fn admin_comment_status(
     Path(id): Path<String>,
     body: Bytes,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, true)?;
+    require_role(&ctx, &headers, true, &["admin", "editor"])?;
     let body = parse_body(&body)?;
     let status = as_str(body.get("status")).unwrap_or_default();
     if !["approved", "pending", "spam", "trash"].contains(&status.as_str()) {
@@ -144,7 +144,7 @@ pub async fn admin_comment_update(
     Path(id): Path<String>,
     body: Bytes,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, true)?;
+    require_role(&ctx, &headers, true, &["admin", "editor"])?;
     let body = parse_body(&body)?;
     let content = as_str(body.get("content")).unwrap_or_default();
     if content.trim().is_empty() {
@@ -167,7 +167,7 @@ pub async fn admin_comment_reply(
     Path(id): Path<String>,
     body: Bytes,
 ) -> Result<(StatusCode, Json<Value>), (StatusCode, Json<Value>)> {
-    let claims = require_auth(&ctx, &headers, true)?;
+    let claims = require_role(&ctx, &headers, true, &["admin", "editor"])?;
     let body = parse_body(&body)?;
     let content = as_str(body.get("content"))
         .unwrap_or_default()
@@ -213,7 +213,7 @@ pub async fn admin_comments_batch_status(
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, true)?;
+    require_role(&ctx, &headers, true, &["admin", "editor"])?;
     let body = parse_body(&body)?;
     let status = as_str(body.get("status")).unwrap_or_default();
     if !["approved", "pending", "spam", "trash"].contains(&status.as_str()) {
@@ -275,8 +275,27 @@ pub async fn admin_comments_export(State(ctx): State<AppCtx>, headers: HeaderMap
     if let Ok(mut stmt) = conn.prepare("SELECT c.id,c.content,p.title,c.author_name,c.author_email,c.status,c.created_at FROM comments c LEFT JOIN posts p ON p.id=c.post_id ORDER BY c.created_at DESC")
         && let Ok(rs) = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?.unwrap_or_default(), r.get::<_, Option<String>>(3)?.unwrap_or_default(), r.get::<_, Option<String>>(4)?.unwrap_or_default(), r.get::<_, Option<String>>(5)?.unwrap_or_default(), r.get::<_, Option<String>>(6)?.unwrap_or_default()))) {
             for (id, content, post, author, email, status, date) in rs.flatten() {
-                let esc = |s: &str| format!("\"{}\"", s.replace('"', "\"\""));
-                rows.push_str(&format!("{},{},{},{},{},{},{}\n", id, esc(&content), esc(&post), esc(&author), esc(&email), status, date));
+                let esc = |s: &str| {
+                    let safe = if s
+                        .trim_start()
+                        .starts_with(['=', '+', '-', '@', '\t', '\r'])
+                    {
+                        format!("'{}", s)
+                    } else {
+                        s.to_string()
+                    };
+                    format!("\"{}\"", safe.replace('"', "\"\""))
+                };
+                rows.push_str(&format!(
+                    "{},{},{},{},{},{},{}\n",
+                    esc(&id),
+                    esc(&content),
+                    esc(&post),
+                    esc(&author),
+                    esc(&email),
+                    esc(&status),
+                    esc(&date)
+                ));
             }
         }
     Response::builder()

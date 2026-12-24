@@ -1,12 +1,17 @@
-use crate::helpers::{as_bool, as_str, err, ok, ok_status, parse_body, require_auth, require_role};
+use crate::helpers::{
+    ApiError, as_bool, as_str, err, ok, ok_status, parse_body, require_role,
+};
 use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Json, Response};
+use lill_core::auth::Claims;
 use lill_core::db::AppCtx;
 use lill_core::permalinks::PermalinkOptions;
 use lill_core::service;
-use lill_core::themes::{public_theme_settings, read_manifest, theme_config};
+use lill_core::themes::{
+    admin_theme_settings, fields_of, is_private_key, read_manifest, theme_config,
+};
 use lill_core::util::{make_excerpt, page_meta, render_md, slugify, sql_now, uid};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};

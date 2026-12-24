@@ -1,0 +1,37 @@
+{include header}
+<main class="mx-main" id="main-content" tabindex="-1">
+  <section class="mx-banner">
+    <div class="mx-banner-led">
+      <canvas class="mx-led-canvas" data-mx-led="DOUBAN" data-mx-led-mode="banner" aria-hidden="true"></canvas>
+    </div>
+    <div class="mx-banner-bar">
+      <h1 class="mx-banner-title">{$post.title|default:'豆瓣'}</h1>
+      <span class="mx-mono mx-muted" data-mx-media-count>加载中...</span>
+    </div>
+  </section>
+
+  <section class="mx-tpl-shell" data-mx-page="media" data-mx-media-kind="douban">
+    <div class="mx-toolbar">
+      <div class="mx-filter-pills" data-mx-media-types>
+        <button type="button" class="mx-pill is-active" data-type="all">全部</button>
+        <button type="button" class="mx-pill" data-type="movie">电影</button>
+        <button type="button" class="mx-pill" data-type="book">读书</button>
+        <button type="button" class="mx-pill" data-type="music">音乐</button>
+      </div>
+      <div class="mx-toolbar-right">
+        <div class="mx-seg" data-mx-media-statuses>
+          <button type="button" class="is-active" data-status="all">全部</button>
+          <button type="button" data-status="doing">在看</button>
+          <button type="button" data-status="done">看过</button>
+          <button type="button" data-status="mark">想看</button>
+        </div>
+        <input type="search" class="mx-mini-input" data-mx-media-search placeholder="搜索片名 / 书名..." aria-label="搜索豆瓣记录">
+      </div>
+    </div>
+    <div class="mx-poster-grid" data-mx-media-grid>
+      <div class="mx-empty"><p>正在同步豆瓣书影音...</p></div>
+    </div>
+  </section>
+</main>
+<script defer src="/themes/matrix/assets/pages.js?v=1.10.4"></script>
+{include footer}

@@ -1,0 +1,26 @@
+{include header}
+<main class="mx-main" id="main-content" tabindex="-1">
+  <nav class="mx-crumb" aria-label="当前位置">
+    <a href="/">首页</a>
+    <span class="mx-crumb-sep">/</span>
+    <a href="/moments">说说</a>
+  </nav>
+
+  <article class="mx-moment-card mx-moment-card--single" data-moment-id="{$moment.id}" data-mx-dither-card data-mx-seed="m-{$moment.id}" data-mx-cat="moments">
+    <div class="mx-card-dither" aria-hidden="true"></div>
+    <header class="mx-moment-head">
+      <strong>{$moment.author|default:$site.name}</strong>
+      <time class="mx-mono mx-muted">{$moment.created_at|date:'Y.m.d H:i'}</time>
+      {if $moment.cat_name && $moment.cat_name != $moment.mood}<a class="mx-cat-chip mx-cat-chip--cat" href="{$theme.momentsPageUrl|default:'/moments'}?cat={$moment.cat|urlencode}">{$moment.cat_name}</a>{/if}
+      {if $moment.location}<span class="mx-cat-chip">{$moment.location}</span>{/if}
+      {if $moment.mood}<span class="mx-cat-chip">{$moment.mood}</span>{/if}
+    </header>
+    <div class="mx-moment-body">{$moment.content|nl2br}</div>
+    {if $moment.images && $moment.images.length}
+    <div class="mx-moment-imgs">
+      {loop $moment.images as $img}<a href="{$img}" target="_blank" rel="noopener"><img src="{$img}" alt="" loading="lazy" decoding="async"></a>{/loop}
+    </div>
+    {/if}
+  </article>
+</main>
+{include footer}

@@ -1,0 +1,64 @@
+{if $page.type != 'index'}<script>document.body.classList.add('bh-inner');{if $pageTemplate == 'page-music' || ($page.type == 'page' && $page.slug == 'music')}document.body.classList.add('bh-music');{/if}{if $pageTemplate == 'page-videos' || ($page.type == 'page' && $page.slug == 'videos')}document.body.classList.add('bh-videos');{/if}</script>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header class="masthead" id="top">
+    <div class="masthead__inner{if $pageTemplate == 'page-music' || ($page.type == 'page' && $page.slug == 'music')} is-music-bar{/if}">
+        <a class="masthead__brand" href="/" aria-label="{$theme.siteBrandName|default:$site.name} 首页">
+            <img class="masthead__wordmark" src="/themes/blackh/assets/brand/bohe-wordmark.svg" alt="{$theme.siteBrandName|default:$site.name}" height="14">
+        </a>
+        {if $pageTemplate == 'page-music' || ($page.type == 'page' && $page.slug == 'music')}
+        <nav class="masthead__center mp-nav-playlists" aria-label="歌单切换" data-nav-track data-nav-items=".mp-tab">
+            <span class="nav-indicator-viewport" aria-hidden="true"><span class="nav-indicator" data-nav-indicator></span></span>
+            <div class="mp-tabs-list" data-tabs-list>
+                <button type="button" class="mp-tab is-active" data-disc="0" aria-pressed="true">我的歌单</button>
+            </div>
+        </nav>
+        {/if}
+        <div class="masthead__right">
+            <nav class="nav-pill" aria-label="主导航" data-nav-track data-nav-items=".nav-pill__item">
+                <span class="nav-indicator-viewport" aria-hidden="true"><span class="nav-indicator" data-nav-indicator></span></span>
+                {loop $theme.navMenu as $item}
+                <div class="nav-pill__item{if $item.children && $item.children.length} has-children{/if}{if $item.active} is-current{/if}">
+                    <a class="nav-pill__link{if $item.active} is-current{/if}{if !$item.href} is-toggle{/if}" href="{if $item.href}{$item.href}{else}#{/if}"{if $item.active} aria-current="page"{/if}{if $item.children && $item.children.length} aria-haspopup="true"{/if}{if !$item.href} data-nav-toggle{/if}><span>{$item.label}</span></a>
+                    {if $item.children && $item.children.length}
+                    <button type="button" class="nav-pill__caret" data-nav-sub-toggle aria-expanded="false" aria-label="展开{$item.label}子菜单">
+                        <svg class="bohe-icon" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 4.5 6 7.9l3.4-3.4"></path></svg>
+                    </button>
+                    <div class="nav-submenu" role="menu" aria-label="{$item.label}子菜单">
+                        {loop $item.children as $child}
+                        <a class="nav-submenu__link{if $child.active} is-current{/if}" href="{if $child.href}{$child.href}{else}#{/if}" role="menuitem"{if $child.active} aria-current="page"{/if}><span>{$child.label}</span></a>
+                        {/loop}
+                    </div>
+                    {/if}
+                </div>
+                {/loop}
+            </nav>
+            <div class="nav-music-mount" data-nav-music-mount aria-hidden="true"></div>
+            {if $theme.navShowSearch != '0'}
+            <a class="nav-icon-btn" href="{$theme.searchPageUrl|default:'/search'}" aria-label="站内搜索" title="站内搜索">
+                <svg class="bohe-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="9" cy="9" r="5.2"></circle>
+                    <path d="M12.9 12.9 16.4 16.4"></path>
+                </svg>
+            </a>
+            {/if}
+            <button type="button" class="nav-icon-btn theme-toggle" data-theme-toggle aria-label="切换到夜间模式" aria-pressed="false" title="切换到夜间模式">
+                <span class="theme-switch" aria-hidden="true">
+                    <span class="theme-switch__aura" aria-hidden="true"></span>
+                    <span class="theme-switch__knob">
+                        <span class="theme-switch__icon theme-switch__icon--sun"></span>
+                        <span class="theme-switch__icon theme-switch__icon--moon"></span>
+                    </span>
+                </span>
+            </button>
+            {if $theme.navShowAdmin != '0'}
+            <a class="nav-icon-btn" href="/admin/" aria-label="后台登录" title="后台登录" data-admin-login>
+                <svg class="bohe-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="10" cy="7.1" r="2.8"></circle>
+                    <path d="M4.6 15.6C5.3 12.8 7.4 11.4 10 11.4C12.6 11.4 14.7 12.8 15.4 15.6"></path>
+                </svg>
+            </a>
+            {/if}
+        </div>
+    </div>
+</header>
+{/if}

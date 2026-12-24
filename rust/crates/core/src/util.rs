@@ -30,7 +30,13 @@ pub fn render_md(source: &str) -> String {
     let parser = Parser::new_ext(source, options);
     let mut html_out = String::new();
     html::push_html(&mut html_out, parser);
-    html_out
+    sanitize_html(&html_out)
+}
+
+/// Remove dangerous markup from HTML before it is stored or served.
+/// Markdown and imported HTML both pass through this allow-list sanitizer.
+pub fn sanitize_html(input: &str) -> String {
+    ammonia::clean(input)
 }
 
 pub fn strip_html(input: &str) -> String {

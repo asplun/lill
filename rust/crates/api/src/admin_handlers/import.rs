@@ -127,7 +127,7 @@ fn content_payload(content: &ContentRow) -> (String, String, String) {
     } else {
         (
             content.text.clone(),
-            content.text.clone(),
+            lill_core::util::sanitize_html(&content.text),
             make_excerpt(&content.text, 200),
         )
     }

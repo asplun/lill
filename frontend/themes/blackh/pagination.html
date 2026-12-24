@@ -1,0 +1,7 @@
+{if $pagination && $pagination.totalPages > 1}
+<nav class="pager" aria-label="文章分页">
+  {if $pagination.hasPrev}<a rel="prev" href="{$page.url}?page={$pagination.page - 1}{if $page.query.q}&amp;q={$page.query.q|urlencode}{/if}">上一页</a>{/if}
+  <span>{$pagination.page} / {$pagination.totalPages}</span>
+  {if $pagination.hasNext}<a rel="next" href="{$page.url}?page={$pagination.page + 1}{if $page.query.q}&amp;q={$page.query.q|urlencode}{/if}">下一页</a>{/if}
+</nav>
+{/if}

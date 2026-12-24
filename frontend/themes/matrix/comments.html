@@ -1,0 +1,71 @@
+{if $post}
+<section class="mx-comments" id="comments" data-post-id="{$post.id}" data-comment-page="{$commentMeta.page}" data-comment-sort="{$commentSort}" data-comment-display="{$commentDisplay}">
+  <header class="mx-comments-head">
+    <h3 class="mx-comments-title">评论 <span class="mx-mono mx-muted">({$commentMeta.total})</span></h3>
+    <div class="mx-sort-pills">
+      <a href="?commentSort=desc#comments" class="mx-sort-pill{if $commentSort != 'asc'} is-active{/if}">最新</a>
+      <a href="?commentSort=asc#comments" class="mx-sort-pill{if $commentSort == 'asc'} is-active{/if}">最早</a>
+    </div>
+  </header>
+
+  <div class="mx-comment-list comment-list">
+    {if $comments && $comments.length}
+      {loop $comments as $c}
+      <div class="mx-comment-item comment-item" id="comment-{$c.id}" data-created-at="{$c.created_at}">
+        <div class="mx-comment-avatar">{if $c.avatar}<img src="{$c.avatar}" alt="" loading="lazy">{else}{$c.author|truncate:1:''}{/if}</div>
+        <div class="mx-comment-body">
+          <div class="mx-comment-meta">
+            <strong>{$c.author}</strong>
+            <span class="mx-mono mx-muted">{$c.created_at|date:'Y.m.d'}</span>
+          </div>
+          {if $commentDisplay == 'flat' && $c.parent_author}<blockquote class="mx-comment-quote">回复 {$c.parent_author}：{$c.parent_text}</blockquote>{/if}
+          <div class="mx-comment-text">{$c.content|nl2br}</div>
+          {if $commentAllowed}<div class="mx-comment-acts"><button type="button" class="mx-reply-btn comment-reply-btn" data-comment-id="{$c.id}" data-comment-author="{$c.author}">回复</button></div>{/if}
+        </div>
+      </div>
+      {if $c.replies && $c.replies.length && $commentDisplay != 'flat'}
+      <div class="mx-comment-replies">
+        {loop $c.replies as $r}
+        <div class="mx-comment-item comment-item" id="comment-{$r.id}" data-created-at="{$r.created_at}">
+          <div class="mx-comment-avatar">{if $r.avatar}<img src="{$r.avatar}" alt="" loading="lazy">{else}{$r.author|truncate:1:''}{/if}</div>
+          <div class="mx-comment-body">
+            <div class="mx-comment-meta">
+              <strong>{$r.author}</strong>
+              <span class="mx-mono mx-muted">{$r.created_at|date:'Y.m.d'}</span>
+            </div>
+            <div class="mx-comment-text">{$r.content|nl2br}</div>
+            {if $commentAllowed}<div class="mx-comment-acts"><button type="button" class="mx-reply-btn comment-reply-btn" data-comment-id="{$r.id}" data-comment-author="{$r.author}">回复</button></div>{/if}
+          </div>
+        </div>
+        {/loop}
+      </div>
+      {/if}
+      {/loop}
+    {else}
+      <p class="mx-comment-empty">还没有评论。</p>
+    {/if}
+  </div>
+
+  {if $commentAllowed}
+  <form class="mx-comment-form lill-comment-form" data-post-id="{$post.id}">
+    <input type="hidden" name="parentId" value="">
+    <div class="comment-reply-target mx-reply-bar" hidden>
+      <span aria-live="polite"></span>
+      <button type="button" class="comment-cancel-reply mx-reply-btn">取消回复</button>
+    </div>
+    <div class="mx-form-grid">
+      <input type="text" name="authorName" placeholder="昵称 *" required maxlength="50" autocomplete="nickname">
+      <input type="email" name="authorEmail" placeholder="邮箱（不公开）" autocomplete="email">
+      <input type="url" name="authorUrl" placeholder="网站（可选）" autocomplete="url">
+    </div>
+    <textarea name="content" rows="4" placeholder="写下你的想法..." required maxlength="2000"></textarea>
+    <div class="mx-form-foot">
+      <span class="lill-comment-msg mx-muted" role="status" aria-live="polite"></span>
+      <button type="submit" class="mx-submit-btn">发送评论</button>
+    </div>
+  </form>
+  {else}
+  <p class="mx-comment-empty">评论已关闭。</p>
+  {/if}
+</section>
+{/if}

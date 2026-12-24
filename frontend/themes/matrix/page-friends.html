@@ -1,0 +1,25 @@
+{include header}
+<main class="mx-main" id="main-content" tabindex="-1">
+  <section class="mx-banner">
+    <div class="mx-banner-led">
+      <canvas class="mx-led-canvas" data-mx-led="LINKS" data-mx-led-mode="banner" aria-hidden="true"></canvas>
+    </div>
+    <div class="mx-banner-bar">
+      <h1 class="mx-banner-title">{$post.title|default:'友链'}</h1>
+      <span class="mx-mono mx-muted" data-mx-friends-count>加载中...</span>
+    </div>
+  </section>
+
+  <section class="mx-tpl-shell" data-mx-page="friends" data-mx-friends-raw="{$theme.friendLinks}">
+    <div class="mx-friends-grid" data-mx-friends-grid></div>
+    {if $post.html_content}
+    <article class="mx-article mx-friends-prose">
+      <div class="mx-prose" data-mx-friends-prose>{$post.html_content|raw}</div>
+    </article>
+    {/if}
+  </section>
+
+  {include comments}
+</main>
+<script defer src="/themes/matrix/assets/pages.js?v=1.10.4"></script>
+{include footer}

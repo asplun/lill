@@ -1,0 +1,37 @@
+{include header}
+<main class="mx-main" id="main-content" tabindex="-1">
+  <section class="mx-banner">
+    <div class="mx-banner-led">
+      <canvas class="mx-led-canvas" data-mx-led="ARCHIVE" data-mx-led-mode="banner" aria-hidden="true"></canvas>
+    </div>
+    <div class="mx-banner-bar">
+      <h1 class="mx-banner-title">{$page.title|default:'归档'}</h1>
+      <span class="mx-mono mx-muted">时间点阵索引</span>
+    </div>
+  </section>
+
+  {if $groups}
+    <div class="mx-archive-groups">
+      {loop $groups as $group}
+      <section class="mx-group-panel" data-mx-group>
+        <header class="mx-group-head">
+          <h2 class="mx-group-title mx-mono">{$group.ym}</h2>
+          <span class="mx-mono mx-muted">{$group.count} 篇</span>
+        </header>
+        <div class="mx-group-list">
+          {loop $group.posts as $post}
+          <a class="mx-pill-row" href="{$post.url}" data-mx-dither-card data-mx-seed="{$post.slug|default:$post.id}" data-mx-cat="{$group.ym}">
+            <div class="mx-card-dither" aria-hidden="true"></div>
+            <span class="mx-pill-row-title">{$post.title}</span>
+            <time class="mx-pill-row-date mx-mono">{$post.published_at|date:'m.d'}</time>
+          </a>
+          {/loop}
+        </div>
+      </section>
+      {/loop}
+    </div>
+  {else}
+    <div class="mx-empty"><p>暂无归档记录。</p></div>
+  {/if}
+</main>
+{include footer}

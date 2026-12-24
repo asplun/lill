@@ -5,7 +5,12 @@ pub async fn admin_categories_list(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(
+        &ctx,
+        &headers,
+        false,
+        &["admin", "editor", "author", "contributor"],
+    )?;
     let conn = ctx.conn();
     let mut items = Vec::new();
     let sql = "SELECT c.id,c.name,c.slug,c.description,c.parent_id,c.sort_order,c.created_at, (SELECT COUNT(DISTINCT p.id) FROM posts p WHERE (p.category_id=c.id OR p.id IN (SELECT post_id FROM post_categories WHERE category_id=c.id))) AS post_count, p.name AS parent_name FROM categories c LEFT JOIN categories p ON c.parent_id=p.id ORDER BY c.sort_order, c.name";
@@ -214,7 +219,12 @@ pub async fn admin_tags_list(
     headers: HeaderMap,
     Query(query): QueryMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(
+        &ctx,
+        &headers,
+        false,
+        &["admin", "editor", "author", "contributor"],
+    )?;
     let conn = ctx.conn();
     let page = q(&query, "page")
         .and_then(|v| v.parse::<i64>().ok())

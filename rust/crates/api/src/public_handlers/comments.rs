@@ -36,14 +36,15 @@ pub async fn comments_create(
     if content.is_empty() {
         return Err(err(400, "评论内容不能为空"));
     }
-    if content.chars().count() > 2000 {
-        return Err(err(400, "评论内容不能超过2000字符"));
-    }
     let user = optional_auth(&ctx, &headers);
     let conn = ctx.conn();
+    let max_len = service::comment_max_length(&conn);
+    if content.chars().count() > max_len {
+        return Err(err(400, format!("评论内容不能超过{}字符", max_len)));
+    }
     let post: Option<String> = conn
         .query_row(
-            "SELECT id FROM posts WHERE id=?1 AND status='published' AND visibility='public'",
+            "SELECT id FROM posts WHERE id=?1 AND status='published' AND visibility='public' AND (password IS NULL OR password='')",
             [&post_id],
             |r| r.get(0),
         )
@@ -130,70 +131,137 @@ pub async fn comments_create(
     ))
 }
 
+fn like_rate_ok(headers: &HeaderMap) -> bool {
+    let key = format!("like:{}", client_ip(headers));
+    let window = std::time::Duration::from_secs(300);
+    if rate_limited(&key, 120, window) {
+        return false;
+    }
+    note_failure(&key, window);
+    true
+}
+
 pub async fn comment_like(
     State(ctx): State<AppCtx>,
     Path(id): Path<String>,
+    headers: HeaderMap,
     body: Bytes,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+) -> Result<Response, (StatusCode, Json<Value>)> {
+    if !like_rate_ok(&headers) {
+        return Err(err(429, "操作过于频繁，请稍后再试"));
+    }
     let body = parse_body(&body)?;
     let unlike = as_str(body.get("action")).as_deref() == Some("unlike");
+    let (voter, cookie) = resolve_voter(&ctx, &headers);
     let conn = ctx.conn();
-    let likes: Option<i64> = conn
+    let exists: Option<i64> = conn
         .query_row(
-            "SELECT likes FROM comments WHERE id=?1 AND status='approved'",
+            "SELECT c.likes FROM comments c JOIN posts p ON p.id=c.post_id WHERE c.id=?1 AND c.status='approved' AND p.status='published' AND p.visibility='public' AND (p.password IS NULL OR p.password='')",
             [&id],
             |r| r.get(0),
         )
         .optional()
         .ok()
         .flatten();
-    let Some(likes) = likes else {
+    if exists.is_none() {
         return Err(err(404, "评论不存在"));
-    };
-    let next = if unlike {
-        (likes - 1).max(0)
+    }
+    let changed = if unlike {
+        conn.execute(
+            "DELETE FROM likes WHERE target_type='comment' AND target_id=?1 AND voter_key=?2",
+            params![id, voter],
+        )
+        .unwrap_or(0)
     } else {
-        likes + 1
+        conn.execute(
+            "INSERT OR IGNORE INTO likes (target_type,target_id,voter_key) VALUES ('comment',?1,?2)",
+            params![id, voter],
+        )
+        .unwrap_or(0)
     };
-    conn.execute(
-        "UPDATE comments SET likes=?1 WHERE id=?2",
-        params![next, id],
-    )
-    .ok();
-    Ok(ok(
-        json!({"id": id, "likes": next, "action": if unlike {"unlike"} else {"like"}}),
+    if changed > 0 {
+        let delta = if unlike { -1 } else { 1 };
+        let _ = conn.execute(
+            "UPDATE comments SET likes=MAX(COALESCE(likes,0)+?1,0) WHERE id=?2",
+            params![delta, id],
+        );
+    }
+    let likes: i64 = conn
+        .query_row("SELECT likes FROM comments WHERE id=?1", [&id], |r| r.get(0))
+        .unwrap_or(0);
+    let liked = conn
+        .query_row(
+            "SELECT COUNT(*) FROM likes WHERE target_type='comment' AND target_id=?1 AND voter_key=?2",
+            params![id, voter],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap_or(0)
+        > 0;
+    Ok(attach_cookie(
+        ok(json!({"id": id, "likes": likes, "liked": liked, "action": if unlike {"unlike"} else {"like"}})).into_response(),
+        cookie,
     ))
 }
 
 pub async fn post_like(
     State(ctx): State<AppCtx>,
     Path(id): Path<String>,
+    headers: HeaderMap,
     body: Bytes,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+) -> Result<Response, (StatusCode, Json<Value>)> {
+    if !like_rate_ok(&headers) {
+        return Err(err(429, "操作过于频繁，请稍后再试"));
+    }
     let body = parse_body(&body)?;
     let unlike = as_str(body.get("action")).as_deref() == Some("unlike");
+    let (voter, cookie) = resolve_voter(&ctx, &headers);
     let conn = ctx.conn();
-    let likes: Option<i64> = conn
+    let exists: Option<i64> = conn
         .query_row(
-            "SELECT likes FROM posts WHERE id=?1 AND status='published'",
+            "SELECT likes FROM posts WHERE id=?1 AND status='published' AND visibility='public' AND (password IS NULL OR password='')",
             [&id],
             |r| r.get(0),
         )
         .optional()
         .ok()
         .flatten();
-    let Some(likes) = likes else {
+    if exists.is_none() {
         return Err(err(404, "文章不存在"));
-    };
-    let next = if unlike {
-        (likes - 1).max(0)
+    }
+    let changed = if unlike {
+        conn.execute(
+            "DELETE FROM likes WHERE target_type='post' AND target_id=?1 AND voter_key=?2",
+            params![id, voter],
+        )
+        .unwrap_or(0)
     } else {
-        likes + 1
+        conn.execute(
+            "INSERT OR IGNORE INTO likes (target_type,target_id,voter_key) VALUES ('post',?1,?2)",
+            params![id, voter],
+        )
+        .unwrap_or(0)
     };
-    conn.execute("UPDATE posts SET likes=?1 WHERE id=?2", params![next, id])
-        .ok();
-    Ok(ok(
-        json!({"id": id, "likes": next, "action": if unlike {"unlike"} else {"like"}}),
+    if changed > 0 {
+        let delta = if unlike { -1 } else { 1 };
+        let _ = conn.execute(
+            "UPDATE posts SET likes=MAX(COALESCE(likes,0)+?1,0) WHERE id=?2",
+            params![delta, id],
+        );
+    }
+    let likes: i64 = conn
+        .query_row("SELECT likes FROM posts WHERE id=?1", [&id], |r| r.get(0))
+        .unwrap_or(0);
+    let liked = conn
+        .query_row(
+            "SELECT COUNT(*) FROM likes WHERE target_type='post' AND target_id=?1 AND voter_key=?2",
+            params![id, voter],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap_or(0)
+        > 0;
+    Ok(attach_cookie(
+        ok(json!({"id": id, "likes": likes, "liked": liked, "action": if unlike {"unlike"} else {"like"}})).into_response(),
+        cookie,
     ))
 }
 
@@ -202,18 +270,25 @@ pub async fn comment_delete(
     Path(id): Path<String>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    let _ = crate::helpers::require_auth(&ctx, &headers, true)?;
+    let claims = crate::helpers::require_auth(&ctx, &headers, true)?;
     let conn = ctx.conn();
-    let row: Option<(String, String)> = conn
-        .query_row("SELECT id, post_id FROM comments WHERE id=?1", [&id], |r| {
-            Ok((r.get(0)?, r.get(1)?))
-        })
+    let row: Option<(String, String, Option<String>)> = conn
+        .query_row(
+            "SELECT id, post_id, user_id FROM comments WHERE id=?1",
+            [&id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
         .optional()
         .ok()
         .flatten();
-    let Some((_, post_id)) = row else {
+    let Some((_, post_id, owner_id)) = row else {
         return Err(err(404, "评论不存在"));
     };
+    let can_delete = ["admin", "editor"].contains(&claims.role.as_str())
+        || owner_id.as_deref() == Some(claims.id.as_str());
+    if !can_delete {
+        return Err(err(403, "没有权限删除该评论"));
+    }
     let removed = conn
         .execute("DELETE FROM comments WHERE id=?1 OR parent_id=?1", [&id])
         .unwrap_or(0);

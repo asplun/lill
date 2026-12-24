@@ -1,0 +1,39 @@
+{include header}
+<script>document.body.classList.add('bh-inner','bh-moments');</script>
+<main id="main" class="bh-moments-page" data-bh-moments-page>
+  <div class="mo-shell">
+    <aside class="mo-aside" aria-label="说说打字机">
+      <header class="mo-aside__head">
+        <h1 class="mo-title">{$theme.momentsPageTitle|default:'说说'}</h1>
+        <span class="mo-total" data-mo-total>0</span>
+      </header>
+      <div class="mo-desk">
+        <div class="mo-machine" data-mo-machine>
+          <div class="mo-paper">
+            <div class="mo-paper__in" data-mo-paper></div>
+          </div>
+          <div class="mo-typewriter" aria-hidden="true">
+            <div class="mo-tw-roller">
+              <span class="mo-knob mo-knob--l"></span>
+              <span class="mo-platen"></span>
+              <span class="mo-bail"></span>
+              <span class="mo-knob mo-knob--r"></span>
+            </div>
+            <span class="mo-lever"></span>
+            <div class="mo-tw-body">
+              <span class="mo-tw-trim"></span>
+              <div class="mo-tw-keys" data-mo-keys></div>
+              <span class="mo-tw-space"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <section class="mo-main" aria-label="说说动态">
+      <div class="mo-masonry" data-mo-masonry data-bh-moments-feed></div>
+    </section>
+  </div>
+  <script>window.__BH_MOMENTS_CONFIG={pageSize:Number('{$theme.momentsPageSize|default:'50'}')||50,quoteInterval:Number('{$theme.momentsQuoteInterval|default:'9'}')||9};</script>
+  <script type="module" src="/themes/blackh/pages.js?v=1.8.4"></script>
+</main>
+{include footer}

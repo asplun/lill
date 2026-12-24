@@ -1,4 +1,4 @@
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 pub fn esc(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -51,8 +51,21 @@ fn escape_json(v: &Value) -> String {
 }
 
 fn escape_style(v: &str) -> String {
-    v.replace("</style", "<\\/style")
-        .replace("</STYLE", "<\\/STYLE")
+    let lower = v.to_ascii_lowercase();
+    let mut out = String::with_capacity(v.len());
+    let mut i = 0;
+    while i < v.len() {
+        if let Some(offset) = lower[i..].find("</style") {
+            let start = i + offset;
+            out.push_str(&v[i..start]);
+            out.push_str("<\\/style");
+            i = start + "</style".len();
+        } else {
+            out.push_str(&v[i..]);
+            break;
+        }
+    }
+    out
 }
 
 pub fn render_document(
@@ -257,6 +270,127 @@ pub fn render_document(
     out.push_str("</body>\n</html>\n");
     let _ = year_char;
     out
+}
+
+fn extract_attr(tag: &str, name: &str) -> Option<String> {
+    let needle = format!("{}=\"", name);
+    let start = tag.find(&needle)? + needle.len();
+    let rest = &tag[start..];
+    let end = rest.find('"')?;
+    Some(rest[..end].to_string())
+}
+
+fn extract_stylesheets(head: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = head;
+    while let Some(pos) = rest.find("<link") {
+        let after = &rest[pos + 5..];
+        let Some(end) = after.find('>') else {
+            break;
+        };
+        let tag = &after[..end];
+        if tag.contains("rel=\"stylesheet\"") {
+            if let Some(href) = extract_attr(tag, "href") {
+                out.push(href);
+            }
+        }
+        rest = &after[end + 1..];
+    }
+    out
+}
+
+/// PJAX 导航载荷：服务端只返回页面片段与元信息，客户端复用已加载的持久壳层。
+pub fn render_pjax_payload(
+    boot: &Value,
+    scope: &Map<String, Value>,
+    html: Option<&str>,
+    head_html: Option<&str>,
+    ssr: bool,
+) -> Value {
+    let site = boot.get("site").cloned().unwrap_or(Value::Null);
+    let page = boot.get("page").cloned().unwrap_or(Value::Null);
+    let theme = boot.get("theme").cloned().unwrap_or(Value::Null);
+    let options = boot.get("options").cloned().unwrap_or(Value::Null);
+    let assets = boot.get("themeAssets").cloned().unwrap_or(Value::Null);
+    let theme_id = text(boot.get("themeId")).if_empty(|| "default".to_string());
+    let version = text(assets.get("version")).if_empty(|| {
+        text(boot.get("themeMeta").and_then(|m| m.get("version"))).if_empty(|| "1".into())
+    });
+    let brand = text(theme.get("seoSiteName"))
+        .if_empty(|| text(site.get("name")).if_empty(|| "lill".into()));
+    let page_title = text(page.get("title"));
+    let page_type = text(page.get("type")).if_empty(|| "index".into());
+    let is_home = page_type == "index";
+    let title = if is_home || page_title.is_empty() {
+        brand.clone()
+    } else {
+        format!("{} - {}", page_title, brand)
+    };
+    let description = text(theme.get("seoSiteDesc"))
+        .if_empty(|| text(site.get("description")))
+        .if_empty(|| text(options.get("site_description")));
+    let keywords = text(theme.get("seoSiteKeywords"))
+        .if_empty(|| text(site.get("keywords")))
+        .if_empty(|| text(options.get("site_keywords")))
+        .if_empty(|| text(options.get("keywords")));
+    let favicon = text(theme.get("faviconUrl")).if_empty(|| "/favicon.svg".into());
+    let og_image = text(theme.get("ogImage")).if_empty(|| "/logo.svg".into());
+    let cache_version: String = version
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '_' || *c == '-')
+        .collect();
+    let cache_version = if cache_version.is_empty() {
+        "1".into()
+    } else {
+        cache_version
+    };
+    let style_on = assets
+        .get("style")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
+    let mut styles = Vec::new();
+    if style_on {
+        styles.push(format!(
+            "/themes/{}/style.css?v={}",
+            theme_id, cache_version
+        ));
+    }
+    if let Some(head) = head_html {
+        for href in extract_stylesheets(head) {
+            if !styles.contains(&href) {
+                styles.push(href);
+            }
+        }
+    }
+    let template = boot
+        .pointer("/data/pageTemplate")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+    let slug = text(page.get("slug"));
+    let og_type = if page_type == "post" {
+        "article"
+    } else {
+        "website"
+    };
+    let scope_val = serde_json::to_value(scope).unwrap_or(Value::Null);
+    serde_json::json!({
+        "pjax": 1,
+        "ssr": ssr,
+        "home": is_home,
+        "pageType": page_type,
+        "template": template,
+        "slug": slug,
+        "title": title,
+        "description": description,
+        "keywords": keywords,
+        "favicon": favicon,
+        "ogType": og_type,
+        "ogImage": og_image,
+        "siteName": brand,
+        "styles": styles,
+        "html": html.unwrap_or(""),
+        "scope": scope_val,
+    })
 }
 
 pub fn render_error_page(status: u16, message: &str) -> String {

@@ -1,0 +1,49 @@
+{include header}
+<main class="mx-main" id="main-content" tabindex="-1">
+  <section class="mx-banner">
+    <div class="mx-banner-led">
+      <canvas class="mx-led-canvas" data-mx-led="MOMENTS" data-mx-led-mode="banner" aria-hidden="true"></canvas>
+    </div>
+    <div class="mx-banner-bar">
+      <h1 class="mx-banner-title">说说</h1>
+      {if $pagination && $pagination.total}<span class="mx-mono mx-muted" data-mx-moments-count>{$pagination.total} 条片段</span>{/if}
+    </div>
+  </section>
+
+  <div class="mx-menu-bar mx-menu-bar--inner">
+    {include list-menu}
+  </div>
+
+  {if $moments}
+  <section class="mx-moments-feed" id="moments-feed">
+    {loop $moments as $m}
+    <article class="mx-moment-card" data-moment-id="{$m.id}" data-author-id="{$m.author_id}" data-mx-moment-cat="{$m.cat|default:''}" data-mx-dither-card data-mx-seed="m-{$m.id}" data-mx-cat="moments">
+      <div class="mx-card-dither" aria-hidden="true"></div>
+      <header class="mx-moment-head">
+        <strong>{$m.author}</strong>
+        <time class="mx-mono mx-muted">{$m.created_at|date:'Y.m.d H:i'}</time>
+        {if $m.cat_name && $m.cat_name != $m.mood}<a class="mx-cat-chip mx-cat-chip--cat" href="{$theme.momentsPageUrl|default:'/moments'}?cat={$m.cat|urlencode}">{$m.cat_name}</a>{/if}
+        {if $m.location}<span class="mx-cat-chip">{$m.location}</span>{/if}
+        {if $m.mood}<span class="mx-cat-chip">{$m.mood}</span>{/if}
+      </header>
+      <div class="mx-moment-body">{$m.content|nl2br}</div>
+      {if $m.images && $m.images.length}
+      <div class="mx-moment-imgs">
+        {loop $m.images as $img}<a href="{$img}" target="_blank" rel="noopener"><img src="{$img}" alt="" loading="lazy" decoding="async"></a>{/loop}
+      </div>
+      {/if}
+      <footer class="mx-moment-foot">
+        {if $m.kind == 'post' && $m.permalink}<a class="mx-action-pill" href="{$m.permalink}">查看原文 ↗</a>{/if}
+        {if $m.kind != 'post'}<button type="button" class="mx-action-pill moment-like" data-moment-like="{$m.id}" aria-label="点赞">♥ <span>{$m.likes}</span></button>{/if}
+        <span class="mx-mono mx-muted">{$m.comment_count} 条评论</span>
+        {if $m.kind != 'post'}<button type="button" class="mx-action-pill moment-delete" data-moment-delete="{$m.id}" hidden>删除</button>{/if}
+      </footer>
+    </article>
+    {/loop}
+  </section>
+  {include pagination}
+  {else}
+  <div class="mx-empty"><p>{if $page.query.cat}该分类下还没有说说。{else}还没有说说动态。{/if}</p></div>
+  {/if}
+</main>
+{include footer}

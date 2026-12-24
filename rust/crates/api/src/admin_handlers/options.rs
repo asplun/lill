@@ -5,7 +5,7 @@ pub async fn admin_options_get(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin"])?;
     let conn = ctx.conn();
     let mut items = Vec::new();
     if let Ok(mut stmt) = conn.prepare("SELECT id, key, value, autoload, created_at, updated_at FROM options ORDER BY key")
@@ -90,7 +90,7 @@ pub async fn admin_permalink_resolve(
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin", "editor"])?;
     let body = parse_body(&body)?;
     let url = as_str(body.get("url")).unwrap_or_default();
     let path = url

@@ -1,0 +1,61 @@
+{include header}
+<main class="mx-main" id="main-content" tabindex="-1">
+  <nav class="mx-crumb" aria-label="当前位置">
+    <a href="/">首页</a>
+    {if $post.category_name}<span class="mx-crumb-sep">/</span><a href="/category/{$post.category_slug}">{$post.category_name}</a>{/if}
+    <span class="mx-crumb-sep">/</span><span class="mx-crumb-cur">{$post.title|truncate:28}</span>
+  </nav>
+
+  <article class="mx-article" data-mx-dither-card data-mx-seed="{$post.slug|default:$post.id}" data-mx-cat="{$post.category_slug|default:'default'}">
+    <header class="mx-article-head">
+      <div class="mx-card-dither mx-card-dither--head" aria-hidden="true"></div>
+      <div class="mx-article-meta">
+        <time class="mx-mono" datetime="{$post.published_at}">{$post.published_at|date:'Y.m.d'}</time>
+        {if $post.category_name}<a class="mx-cat-chip" href="/category/{$post.category_slug}">{$post.category_name}</a>{/if}
+        {if $post.author_nickname}<span>{$post.author_nickname}</span>{/if}
+        {if $post.view_count}<span class="mx-mono">{$post.view_count} 阅读</span>{/if}
+        {if $post.readTime}<span class="mx-mono">{$post.readTime} 分钟</span>{/if}
+      </div>
+      <h1 class="mx-article-title">{$post.title}</h1>
+    </header>
+
+    {if $post.cover_image}
+    <figure class="mx-article-cover">
+      <img src="{$post.cover_image}" alt="{$post.title}" decoding="async">
+    </figure>
+    {/if}
+
+    <div class="mx-prose">{$post.html_content|raw}</div>
+
+    <footer class="mx-article-foot">
+      {if $post.tags && $post.tags.length}
+      <div class="mx-tags">
+        {loop $post.tags as $tag}<a class="mx-tag-pill" href="/tag/{$tag.slug}"># {$tag.name}</a>{/loop}
+      </div>
+      {/if}
+      <button type="button" class="mx-action-pill" data-mx-copy="{$post.url}">复制链接</button>
+    </footer>
+  </article>
+
+  {if $post.prev || $post.next}
+  <nav class="mx-post-nav" aria-label="相邻文章">
+    {if $post.prev}
+    <a class="mx-nav-tile" href="{$post.prev.url}" data-mx-dither-card data-mx-seed="prev-{$post.prev.slug}" data-mx-cat="prev">
+      <div class="mx-card-dither" aria-hidden="true"></div>
+      <span class="mx-nav-label">上一篇</span>
+      <strong class="mx-nav-title">{$post.prev.title}</strong>
+    </a>
+    {else}<div></div>{/if}
+    {if $post.next}
+    <a class="mx-nav-tile is-next" href="{$post.next.url}" data-mx-dither-card data-mx-seed="next-{$post.next.slug}" data-mx-cat="next">
+      <div class="mx-card-dither" aria-hidden="true"></div>
+      <span class="mx-nav-label">下一篇</span>
+      <strong class="mx-nav-title">{$post.next.title}</strong>
+    </a>
+    {/if}
+  </nav>
+  {/if}
+
+  {include comments}
+</main>
+{include footer}

@@ -90,7 +90,16 @@
         if (!data.data || !data.data.token) throw new Error('登录响应异常，请重试');
         localStorage.setItem('lill_token', data.data.token); if (data.data.csrfToken) localStorage.setItem('lill_csrf_token', data.data.csrfToken);
         var next = new URLSearchParams(location.search).get('next') || '';
-        if (!next || next.charAt(0) !== '/' || next.charAt(1) === '/') next = '/admin/';
+        try {
+          var target = new URL(next, location.origin);
+          if (target.origin !== location.origin || !target.pathname.startsWith('/admin')) {
+            next = '/admin/';
+          } else {
+            next = target.pathname + target.search + target.hash;
+          }
+        } catch (e) {
+          next = '/admin/';
+        }
         location.href = next;
       } catch (e) {
         error.textContent = e.name === 'AbortError' ? '请求超时，请重试' :

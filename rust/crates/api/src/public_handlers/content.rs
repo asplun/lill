@@ -101,7 +101,8 @@ pub async fn post_detail_public(
     let viewer = optional_auth(&ctx, &headers);
     let conn = ctx.conn();
     let data = service::load_public_data(&ctx, &conn);
-    let mut post = match service::get_post_detail(&conn, &data, "post", &slug) {
+    let cookie = header(&headers, "cookie");
+    let mut post = match service::get_post_detail(&conn, &data, "post", &slug, false) {
         Some(p) => p,
         None => return err(404, "文章不存在").into_response(),
     };
@@ -110,7 +111,17 @@ pub async fn post_detail_public(
         .and_then(|v| v.as_bool())
         .unwrap_or(false)
     {
-        return (StatusCode::FORBIDDEN, Json(json!({"code":"post_password_required","postId":post["id"],"message":"此文章受密码保护"}))).into_response();
+        let unlocked = post["id"]
+            .as_str()
+            .map(|id| service::post_is_unlocked(&conn, id, cookie))
+            .unwrap_or(false);
+        if unlocked {
+            if let Some(full) = service::get_post_detail(&conn, &data, "post", &slug, true) {
+                post = full;
+            }
+        } else {
+            return (StatusCode::FORBIDDEN, Json(json!({"code":"post_password_required","postId":post["id"],"message":"此文章受密码保护"}))).into_response();
+        }
     }
     if post["visibility"].as_str() == Some("private") {
         let Some(user) = viewer else {
@@ -153,9 +164,15 @@ pub async fn post_detail_public(
 pub async fn unlock_post(
     State(ctx): State<AppCtx>,
     Path(slug): Path<String>,
+    headers: HeaderMap,
     body: Bytes,
 ) -> Response {
     let body = parse_body(&body).unwrap_or(json!({}));
+    let rate_key = format!("unlock:{}:{}", client_ip(&headers), slug);
+    let window = std::time::Duration::from_secs(300);
+    if rate_limited(&rate_key, 10, window) {
+        return err(429, "尝试过于频繁，请稍后再试").into_response();
+    }
     let conn = ctx.conn();
     let row: Option<(String, String)> = conn.query_row(
         "SELECT id, password FROM posts WHERE slug=?1 AND type='post' AND status='published' AND password IS NOT NULL AND password != ''",
@@ -166,10 +183,11 @@ pub async fn unlock_post(
     };
     let input = as_str(body.get("password")).unwrap_or_default();
     if !verify_password(&input, &stored) {
+        note_failure(&rate_key, window);
         return err(400, "密码错误").into_response();
     }
-    use sha2::{Digest, Sha256};
-    let token = hex::encode(Sha256::digest(format!("{}:{}", stored, id).as_bytes()));
+    clear_failures(&rate_key);
+    let token = service::unlock_token(&stored, &id);
     let cookie = format!(
         "lill_post_{}={}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800",
         id, token

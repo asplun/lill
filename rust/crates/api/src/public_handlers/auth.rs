@@ -2,6 +2,7 @@ use super::*;
 
 pub async fn login(
     State(ctx): State<AppCtx>,
+    headers: HeaderMap,
     body: Bytes,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
     let body = parse_body(&body)?;
@@ -13,17 +14,32 @@ pub async fn login(
     if username.is_empty() || password.is_empty() {
         return Err(err(400, "用户名和密码不能为空"));
     }
+    let rate_key = format!("login:{}:{}", client_ip(&headers), username.to_lowercase());
+    let window = std::time::Duration::from_secs(300);
+    if rate_limited(&rate_key, 10, window) {
+        return Err(err(429, "登录尝试过于频繁，请稍后再试"));
+    }
     let conn = ctx.conn();
     let user: Option<UserRow> = conn.query_row(
         "SELECT id, username, email, password, role, nickname, avatar, status FROM users WHERE (username=?1 OR email=?1) AND status='active'",
         [&username], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?)),
     ).optional().ok().flatten();
     let Some((id, uname, email, stored, role, nickname, avatar, _status)) = user else {
+        note_failure(&rate_key, window);
         return Err(err(401, "用户名或密码错误"));
     };
     if !verify_password(&password, &stored) {
+        note_failure(&rate_key, window);
         return Err(err(401, "用户名或密码错误"));
     }
+    clear_failures(&rate_key);
+    let token_version: i64 = conn
+        .query_row(
+            "SELECT COALESCE(token_version,0) FROM users WHERE id=?1",
+            [&id],
+            |r| r.get(0),
+        )
+        .unwrap_or(0);
     let remember = body
         .get("rememberMe")
         .and_then(|v| v.as_bool())
@@ -34,7 +50,15 @@ pub async fn login(
     } else {
         2 * 3600 * 1000
     };
-    let token = sign_jwt(&ctx.cfg.jwt_secret, &id, &uname, &role, &csrf, ttl);
+    let token = sign_jwt(
+        &ctx.cfg.jwt_secret,
+        &id,
+        &uname,
+        &role,
+        &csrf,
+        token_version,
+        ttl,
+    );
     Ok(Json(json!({ "code":0,"message":"ok","data": {
         "token": token, "csrfToken": csrf,
         "user": {"id": id, "username": uname, "nickname": nickname, "email": email, "role": role, "avatar": avatar}
@@ -63,6 +87,8 @@ pub async fn update_profile(
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
     let claims = crate::helpers::require_auth(&ctx, &headers, true)?;
     let body = parse_body(&body)?;
+    let mut password_changed = false;
+    let mut new_token_version = 0i64;
     {
         let conn = ctx.conn();
         for key in ["nickname", "email", "avatar", "bio"] {
@@ -85,13 +111,52 @@ pub async fn update_profile(
                 return Err(err(400, "密码至少6位"));
             }
             conn.execute(
-                "UPDATE users SET password=?1, updated_at=?2 WHERE id=?3",
+                "UPDATE users SET password=?1, token_version=COALESCE(token_version,0)+1, updated_at=?2 WHERE id=?3",
                 params![hash_password(pw), sql_now(), claims.id],
             )
             .ok();
+            password_changed = true;
+            new_token_version = conn
+                .query_row(
+                    "SELECT COALESCE(token_version,0) FROM users WHERE id=?1",
+                    [&claims.id],
+                    |r| r.get(0),
+                )
+                .unwrap_or(0);
         }
     }
-    me(State(ctx), headers).await
+    let conn = ctx.conn();
+    let mut user = conn
+        .query_row(
+            "SELECT id, username, nickname, email, avatar, bio, role FROM users WHERE id=?1",
+            [&claims.id],
+            |r| {
+                Ok(json!({
+                    "id": r.get::<_, String>(0)?, "username": r.get::<_, String>(1)?, "nickname": r.get::<_, Option<String>>(2)?,
+                    "email": r.get::<_, String>(3)?, "avatar": r.get::<_, Option<String>>(4)?, "bio": r.get::<_, Option<String>>(5)?, "role": r.get::<_, String>(6)?,
+                }))
+            },
+        )
+        .optional()
+        .ok()
+        .flatten()
+        .ok_or_else(|| err(401, "用户不存在"))?;
+    if password_changed {
+        let csrf = generate_csrf();
+        let token = sign_jwt(
+            &ctx.cfg.jwt_secret,
+            &claims.id,
+            &claims.username,
+            &claims.role,
+            &csrf,
+            new_token_version,
+            2 * 3600 * 1000,
+        );
+        user["token"] = json!(token);
+        user["csrfToken"] = json!(csrf);
+    }
+    drop(conn);
+    Ok(ok(user))
 }
 
 pub async fn register(
@@ -141,6 +206,7 @@ pub async fn register(
         &username,
         "subscriber",
         &csrf,
+        0,
         7 * 24 * 3600 * 1000,
     );
     Ok(ok_status(

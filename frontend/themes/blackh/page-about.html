@@ -1,0 +1,37 @@
+{include header}
+<script>document.body.classList.add('bh-inner');</script>
+<main id="main" class="paper-main paper-main--narrow">
+  <header class="page-head">
+    <span class="page-head__watermark" aria-hidden="true">ABOUT</span>
+    <div class="page-head__copy">
+      <h1 class="page-head__title">{$theme.aboutPageTitle|default:'关于'}</h1>
+    </div>
+  </header>
+
+  <section class="about-hero-card" aria-label="站长简介">
+    <img class="about-hero-card__avatar" src="{$theme.authorAvatar|default:'/themes/blackh/assets/samples/lead-sea-steps.jpg'}" alt="{$theme.authorName|default:'薄荷'}" width="72" height="72" loading="lazy" decoding="async">
+    <div class="about-hero-card__copy">
+      <h2 class="about-hero-card__name">{$theme.siteBrandName|default:$site.name}</h2>
+      <p class="about-hero-card__bio">{$theme.heroBio|default:$site.description}</p>
+    </div>
+  </section>
+
+  <section class="about-stats" aria-label="站点记录统计" data-about-stats data-posts="{$postTotal|default:0}" data-comments="{$commentTotal|default:0}">
+    <div class="stat-pill"><span class="stat-pill__num" data-stat="post">{$postTotal|default:0}</span><span class="stat-pill__label">篇文章</span></div>
+    <div class="stat-pill"><span class="stat-pill__num" data-stat="moment">0</span><span class="stat-pill__label">条动态</span></div>
+    <div class="stat-pill"><span class="stat-pill__num" data-stat="gallery">0</span><span class="stat-pill__label">张相册</span></div>
+    <div class="stat-pill"><span class="stat-pill__num" data-stat="video">0</span><span class="stat-pill__label">段视频</span></div>
+    <div class="stat-pill"><span class="stat-pill__num" data-stat="tracks">0</span><span class="stat-pill__label">首在听</span></div>
+    <div class="stat-pill"><span class="stat-pill__num" data-stat="comments">{$commentTotal|default:0}</span><span class="stat-pill__label">条留言</span></div>
+  </section>
+
+  {if $post.html_content}
+  <article class="article-body about-prose">
+    {$post.html_content|raw}
+  </article>
+  {/if}
+  {include comments}
+  <script src="/themes/blackh/assets/js/detail.js?v=1.12.0"></script>
+  <script type="module" src="/themes/blackh/pages.js?v=2.4.2"></script>
+</main>
+{include footer}

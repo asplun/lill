@@ -1,0 +1,162 @@
+{include header}
+<main class="mx-main" id="main-content" tabindex="-1">
+  <section
+    class="mx-tpl-shell mx-about-shell"
+    data-mx-page="about"
+    data-ab-name="{$theme.aboutName|default:$site.name}"
+    data-ab-avatar="{$theme.aboutAvatar|default:'/themes/matrix/assets/avatar-default.jpg'}"
+    data-ab-sub="{$theme.aboutSubtitle|default:$site.description|default:'你好，很高兴认识你。'}"
+    data-ab-status="{$theme.aboutStatus|default:'正在打磨细节与记录日常'}"
+    data-ab-location="{$theme.aboutLocation|default:'中国 · 东八区'}"
+    data-ab-role="{$theme.aboutRole|default:'独立博主 | 设计与代码爱好者 | 光影记录者'}"
+    data-ab-email="{$theme.social_email|default:''}"
+    data-ab-github="{$theme.social_github|default:''}"
+    data-ab-launch="{$theme.aboutLaunchDate|default:'2025-01-01'}"
+    data-ab-motto="{$theme.aboutMotto|default:'保持克制，保留好奇，把日常写进点阵与代码里。'}"
+    data-ab-tags="{$theme.aboutTags|default:'界面设计, 前端动效, 摄影与光影, 独立博客, 咖啡与音乐, 极简主义, 点阵美学, 写作记录, 开源探索, 胶片色彩, 阅读思考, 城市漫步'}"
+    data-ab-milestones="{$theme.aboutMilestones|default:''}"
+    data-ab-portrait-default="{$theme.aboutAsciiMode|default:'color'}"
+  >
+    <!-- 1. Matrix 点阵档案主卡（呼应首页 Hero 两层硬件面板） -->
+    <section class="mx-about-hero">
+      <div class="mx-about-split">
+        <!-- 左侧：物理 OLED LED 点阵肖像画布 -->
+        <div class="mx-portrait-col" data-ab-portrait-col title="悬停取色 · 点击切换 全彩点阵 / 单色点阵 / 原图">
+          <div class="mx-portrait-stage">
+            <canvas class="mx-portrait-canvas" data-ab-portrait-canvas aria-label="{$theme.aboutName|default:$site.name} 的点阵肖像"></canvas>
+            <div class="mx-portrait-photo" data-ab-photo hidden>
+              <img src="{$theme.aboutAvatar|default:'/themes/matrix/assets/avatar-default.jpg'}" alt="{$theme.aboutName|default:$site.name}" decoding="async">
+            </div>
+            <span class="mx-stage-hud mx-portrait-hud" aria-hidden="true">
+              <i class="mx-stage-dot"></i>
+              <span data-ab-probe>LED · 42×42</span>
+            </span>
+          </div>
+          <div class="mx-portrait-bar">
+            <div class="mx-seg mx-seg--compact" role="group" aria-label="肖像显示模式">
+              <button type="button" class="is-active" data-ab-mode="color">全彩点阵</button>
+              <button type="button" data-ab-mode="mono">单色点阵</button>
+              <button type="button" data-ab-mode="photo">原图</button>
+            </div>
+            <button type="button" class="mx-about-like" data-ab-like aria-label="点赞">
+              <span class="mx-about-heart" data-ab-like-ic aria-hidden="true">♡</span>
+              <em class="mx-mono" data-ab-like-count>0</em>
+            </button>
+          </div>
+        </div>
+
+        <!-- 右侧：Matrix 点状引导档案表 -->
+        <div class="mx-about-specs">
+          <header class="mx-about-ident">
+            <div class="mx-about-ident-main">
+              <h1 class="mx-about-name">{$theme.aboutName|default:$site.name}</h1>
+              <span class="mx-about-badge mx-mono"><i class="mx-stage-dot"></i>ONLINE</span>
+            </div>
+            <time class="mx-about-clock mx-mono" data-ab-clock>--:--:--</time>
+          </header>
+          <p class="mx-about-sub">{$theme.aboutSubtitle|default:$site.description|default:'你好，很高兴认识你。'}</p>
+
+          <dl class="mx-spec-list">
+            <div class="mx-spec-row">
+              <dt>状态</dt><span class="mx-spec-dots" aria-hidden="true"></span>
+              <dd>{$theme.aboutStatus|default:'正在打磨细节与记录日常'}</dd>
+            </div>
+            <div class="mx-spec-row">
+              <dt>运行</dt><span class="mx-spec-dots" aria-hidden="true"></span>
+              <dd class="mx-mono" data-ab-uptime>计算中...</dd>
+            </div>
+            <div class="mx-spec-row">
+              <dt>坐标</dt><span class="mx-spec-dots" aria-hidden="true"></span>
+              <dd>{$theme.aboutLocation|default:'中国 · 东八区'}</dd>
+            </div>
+            <div class="mx-spec-row">
+              <dt>身份</dt><span class="mx-spec-dots" aria-hidden="true"></span>
+              <dd data-ab-role-out>{$theme.aboutRole|default:'独立博主 · 设计与代码爱好者'}</dd>
+            </div>
+            <div class="mx-spec-row">
+              <dt>自述</dt><span class="mx-spec-dots" aria-hidden="true"></span>
+              <dd class="mx-muted">{$theme.aboutMotto|default:'保持克制，保留好奇，把日常写进点阵与代码里。'}</dd>
+            </div>
+          </dl>
+
+          <div class="mx-about-links">
+            {if $theme.social_email}
+            <button type="button" class="mx-action-pill" data-ab-copy-email="{$theme.social_email}">{$theme.social_email}</button>
+            {/if}
+            {if $theme.social_github}
+            <a class="mx-action-pill" href="{$theme.social_github}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            {/if}
+            <a class="mx-action-pill" href="/feed.xml" target="_blank" rel="noopener">RSS 订阅</a>
+            <a class="mx-action-pill" href="#comments" data-ab-scroll-comments>写留言 ↓</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下层停靠栏：实时统计 + 24 周点阵活跃热力图 -->
+      <div class="mx-about-dock">
+        <div class="mx-about-metrics">
+          <div class="mx-metric-cell"><strong class="mx-mono" data-ab-stat="posts">—</strong><span>文章</span></div>
+          <div class="mx-metric-cell"><strong class="mx-mono" data-ab-stat="moments">—</strong><span>说说</span></div>
+          <div class="mx-metric-cell"><strong class="mx-mono" data-ab-stat="videos">—</strong><span>影像</span></div>
+          <div class="mx-metric-cell"><strong class="mx-mono" data-ab-stat="words">—</strong><span>总字数</span></div>
+        </div>
+        <div class="mx-about-heat-wrap">
+          <span class="mx-mono mx-muted">近 24 周活跃</span>
+          <div class="mx-about-heat" data-ab-heat aria-label="近 24 周更新活跃度"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 双列点阵尾纹卡：关注与兴趣 + 站点足迹 -->
+    <section class="mx-about-grid2">
+      <div class="mx-about-panel" data-mx-dither-card data-mx-seed="ab-tags" data-mx-cat="design">
+        <div class="mx-card-dither" aria-hidden="true"></div>
+        <header class="mx-about-panel-head">
+          <h2>关注与兴趣</h2>
+          <span class="mx-mono mx-muted">FOCUS</span>
+        </header>
+        <div class="mx-about-tags" data-ab-tags-host></div>
+      </div>
+
+      <div class="mx-about-panel" data-mx-dither-card data-mx-seed="ab-log" data-mx-cat="code">
+        <div class="mx-card-dither" aria-hidden="true"></div>
+        <header class="mx-about-panel-head">
+          <h2>站点足迹</h2>
+          <span class="mx-mono mx-muted">TIMELINE</span>
+        </header>
+        <ol class="mx-about-timeline" data-ab-timeline></ol>
+      </div>
+    </section>
+
+    <!-- 3. 关于页原生正文 -->
+    <article class="mx-article mx-about-article" data-mx-dither-card data-mx-seed="ab-prose" data-mx-cat="about">
+      <div class="mx-card-dither" aria-hidden="true"></div>
+      <div class="mx-prose" data-ab-readme>
+        {if $post.html_content}{$post.html_content|raw}{else}<p>{$site.description|default:'这里是一张一直在写的点阵画布。慢慢更新，也慢慢等一场雨。'}</p>{/if}
+      </div>
+    </article>
+
+    <!-- 4. Matrix 轻量化点阵指令胶囊（保留互动乐趣，贴合本主题视觉） -->
+    <section class="mx-about-cmd" data-ab-cmd>
+      <div class="mx-cmd-log" data-ab-cmd-log aria-live="polite"></div>
+      <form class="mx-cmd-form" data-ab-cmd-form autocomplete="off">
+        <span class="mx-cmd-prompt mx-mono">&gt;</span>
+        <input type="text" class="mx-cmd-input mx-mono" data-ab-cmd-input spellcheck="false" placeholder="试试指令：whoami / stats / uptime / mode / like / help / clear" aria-label="点阵交互指令">
+        <button type="submit" class="mx-action-pill">运行</button>
+      </form>
+      <div class="mx-cmd-chips">
+        <button type="button" data-ab-exec="whoami">whoami</button>
+        <button type="button" data-ab-exec="stats">stats</button>
+        <button type="button" data-ab-exec="uptime">uptime</button>
+        <button type="button" data-ab-exec="mode">切换点阵</button>
+        <button type="button" data-ab-exec="like">点赞</button>
+        <button type="button" data-ab-exec="help">help</button>
+        <button type="button" data-ab-exec="clear">清屏</button>
+      </div>
+    </section>
+  </section>
+
+  {include comments}
+</main>
+<script defer src="/themes/matrix/assets/pages.js?v=1.10.4"></script>
+{include footer}

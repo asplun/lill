@@ -91,7 +91,18 @@ impl ThemeEngine {
             };
             let mut scope = root.clone();
             let mut out = String::new();
-            render_nodes(&nodes, &mut scope, self, &theme_dir, &mut out, 0);
+            let mut stack = Vec::new();
+            let mut budget = 8 * 1024 * 1024usize;
+            render_nodes(
+                &nodes,
+                &mut scope,
+                self,
+                &theme_dir,
+                &mut out,
+                0,
+                &mut stack,
+                &mut budget,
+            );
             return Some(out);
         }
         None
@@ -107,7 +118,18 @@ impl ThemeEngine {
         let nodes = self.load_nodes(&theme_dir, name)?;
         let mut scope = root.clone();
         let mut out = String::new();
-        render_nodes(&nodes, &mut scope, self, &theme_dir, &mut out, 0);
+        let mut stack = Vec::new();
+        let mut budget = 8 * 1024 * 1024usize;
+        render_nodes(
+            &nodes,
+            &mut scope,
+            self,
+            &theme_dir,
+            &mut out,
+            0,
+            &mut stack,
+            &mut budget,
+        );
         Some(out)
     }
 }
@@ -344,6 +366,23 @@ fn parse_block(
     Ok((nodes, None))
 }
 
+fn push_bounded(out: &mut String, text: &str, budget: &mut usize) {
+    if *budget == 0 {
+        return;
+    }
+    if text.len() > *budget {
+        let mut end = *budget;
+        while end > 0 && !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        out.push_str(&text[..end]);
+        *budget = 0;
+    } else {
+        out.push_str(text);
+        *budget -= text.len();
+    }
+}
+
 fn render_nodes(
     nodes: &[Node],
     scope: &mut Map<String, Value>,
@@ -351,25 +390,51 @@ fn render_nodes(
     theme_dir: &Path,
     out: &mut String,
     depth: usize,
+    include_stack: &mut Vec<String>,
+    budget: &mut usize,
 ) {
-    if depth > 64 {
+    if depth > 64 || *budget == 0 {
         return;
     }
     for node in nodes {
+        if *budget == 0 {
+            return;
+        }
         match node {
-            Node::Text(t) => out.push_str(t),
-            Node::Out(expr) => out.push_str(&eval_output(expr, scope)),
+            Node::Text(t) => push_bounded(out, t, budget),
+            Node::Out(expr) => {
+                let rendered = eval_output(expr, scope);
+                push_bounded(out, &rendered, budget);
+            }
             Node::If(branches, else_nodes) => {
                 let mut matched = false;
                 for (cond, body) in branches {
                     if truthy(&eval_expr(cond, scope)) {
-                        render_nodes(body, scope, engine, theme_dir, out, depth + 1);
+                        render_nodes(
+                            body,
+                            scope,
+                            engine,
+                            theme_dir,
+                            out,
+                            depth + 1,
+                            include_stack,
+                            budget,
+                        );
                         matched = true;
                         break;
                     }
                 }
                 if !matched && let Some(else_body) = else_nodes {
-                    render_nodes(else_body, scope, engine, theme_dir, out, depth + 1);
+                    render_nodes(
+                        else_body,
+                        scope,
+                        engine,
+                        theme_dir,
+                        out,
+                        depth + 1,
+                        include_stack,
+                        budget,
+                    );
                 }
             }
             Node::Loop {
@@ -398,7 +463,16 @@ fn render_nodes(
                     if let Some(kn) = key {
                         scope.insert(kn.clone(), k);
                     }
-                    render_nodes(body, scope, engine, theme_dir, out, depth + 1);
+                    render_nodes(
+                        body,
+                        scope,
+                        engine,
+                        theme_dir,
+                        out,
+                        depth + 1,
+                        include_stack,
+                        budget,
+                    );
                 }
                 match prev_val {
                     Some(v) => {
@@ -420,8 +494,22 @@ fn render_nodes(
                 }
             }
             Node::Include(name) => {
+                if include_stack.iter().any(|n| n == name) {
+                    continue;
+                }
                 if let Some(nodes) = engine.load_nodes(theme_dir, name) {
-                    render_nodes(&nodes, scope, engine, theme_dir, out, depth + 1);
+                    include_stack.push(name.clone());
+                    render_nodes(
+                        &nodes,
+                        scope,
+                        engine,
+                        theme_dir,
+                        out,
+                        depth + 1,
+                        include_stack,
+                        budget,
+                    );
+                    include_stack.pop();
                 }
             }
         }
@@ -1052,8 +1140,9 @@ fn eval_output(raw: &str, scope: &Map<String, Value>) -> String {
                 .iter()
                 .map(|x| {
                     let t = x.trim();
-                    if (t.starts_with('\'') && t.ends_with('\''))
-                        || (t.starts_with('"') && t.ends_with('"'))
+                    if t.len() >= 2
+                        && ((t.starts_with('\'') && t.ends_with('\''))
+                            || (t.starts_with('"') && t.ends_with('"')))
                     {
                         Value::String(t[1..t.len() - 1].to_string())
                     } else {

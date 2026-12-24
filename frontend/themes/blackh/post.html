@@ -1,0 +1,129 @@
+{include header}
+<main id="main" class="paper-main paper-main--article">
+  <div class="reading-progress" aria-hidden="true"><span data-reading-progress></span></div>
+  <article class="article-shell" data-article-shell>
+    <header class="article-hero">
+      <p class="article-hero__kicker">
+        {if $post.category_name}
+        <a class="category-chip" href="/category/{$post.category_slug}/"><span class="category-chip__dot" aria-hidden="true"></span><span>{$post.category_name}</span></a>
+        {else}
+        <span class="category-chip"><span class="category-chip__dot" aria-hidden="true"></span><span>随笔</span></span>
+        {/if}
+      </p>
+      <h1 class="article-title">{$post.title}</h1>
+      <div class="article-facts">
+        <span class="article-author">
+          <img class="article-author__avatar" src="{$theme.authorAvatar|default:'/themes/blackh/assets/samples/lead-sea-steps.jpg'}" alt="" width="22" height="22" loading="lazy" decoding="async">
+          <span>{$theme.authorName|default:'薄荷'}</span>
+        </span>
+        <span class="article-facts__sep" aria-hidden="true">·</span>
+        <time data-pub-date datetime="{$post.published_at}">{$post.published_at|date:'Y.m.d'}</time>
+        {if $post.updated_at}
+        <span class="article-facts__updated" data-upd-wrap hidden><span class="article-facts__sep" aria-hidden="true">·</span><time data-upd-date datetime="{$post.updated_at}" title="更新日期">更新于 {$post.updated_at|date:'Y.m.d'}</time></span>
+        {/if}
+        <span class="article-facts__sep" aria-hidden="true">·</span>
+        <span data-reading-time aria-live="polite">—</span>
+        <span class="article-facts__sep" aria-hidden="true">·</span>
+        <span>{$post.view_count|default:0} 阅读</span>
+        {if $post.comment_count}
+        <span class="article-facts__sep" aria-hidden="true">·</span>
+        <span>{$post.comment_count} 留言</span>
+        {/if}
+      </div>
+      <script>(function(){var p=document.querySelector('[data-pub-date]'),u=document.querySelector('[data-upd-date]'),w=document.querySelector('[data-upd-wrap]');if(p&&u&&w){var pt=p.textContent.trim(),ut=u.textContent.replace(/^更新于\s*/,'').trim();if(ut&&ut!==pt)w.hidden=false;}})();</script>
+    </header>
+
+    <aside class="reader-tools" aria-label="阅读工具" data-reader-tools data-share-title="{$post.title}">
+      <div class="reader-tools__actions">
+        <button type="button" data-article-share>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>
+          <span>分享</span>
+        </button>
+        <button type="button" data-article-print>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z"></path></svg>
+          <span>打印</span>
+        </button>
+      </div>
+      <details class="reader-settings" data-reader-settings>
+        <summary>
+          <span>阅读设置</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"></path></svg>
+        </summary>
+        <div class="reader-settings__body">
+          <div class="reader-setting">
+            <div class="reader-setting__head">
+              <label for="reader-font-size">字号</label>
+              <output for="reader-font-size" data-reader-output="fontSize">17 px</output>
+            </div>
+            <input id="reader-font-size" type="range" min="15" max="21" step="1" value="17" data-reader-setting="fontSize">
+          </div>
+          <div class="reader-setting">
+            <div class="reader-setting__head">
+              <label for="reader-line-height">行高</label>
+              <output for="reader-line-height" data-reader-output="lineHeight">1.80</output>
+            </div>
+            <input id="reader-line-height" type="range" min="1.55" max="2.05" step="0.05" value="1.8" data-reader-setting="lineHeight">
+          </div>
+          <div class="reader-setting">
+            <div class="reader-setting__head">
+              <label for="reader-content-width">正文宽度</label>
+              <output for="reader-content-width" data-reader-output="contentWidth">750 px</output>
+            </div>
+            <input id="reader-content-width" type="range" min="640" max="860" step="10" value="750" data-reader-setting="contentWidth">
+          </div>
+          <button class="reader-settings__reset" type="button" data-reader-reset>恢复默认</button>
+        </div>
+      </details>
+      <p class="reader-tools__feedback" role="status" aria-live="polite" data-reader-feedback></p>
+    </aside>
+
+    {if $post.cover_image}
+    <figure class="article-cover">
+      <img src="{$post.cover_image}" alt="{$post.title}" decoding="async">
+    </figure>
+    {/if}
+
+    <aside class="article-toc" id="article-toc" aria-label="文章目录" aria-hidden="true" data-article-toc hidden>
+      <p class="article-toc__title">本页目录</p>
+      <nav data-toc-list></nav>
+    </aside>
+    <button class="toc-toggle" type="button" aria-label="打开文章目录" aria-controls="article-toc" aria-expanded="false" aria-hidden="true" data-toc-toggle hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>
+    </button>
+    <button class="toc-backdrop" type="button" aria-label="关闭文章目录" aria-controls="article-toc" aria-hidden="true" data-toc-backdrop hidden tabindex="-1"></button>
+
+    <div class="article-layout">
+      <div class="article-main">
+        <div class="article-body">
+          {if $post.html_content}{$post.html_content|raw}{else}{$post.excerpt}{/if}
+        </div>
+      </div>
+    </div>
+
+    <footer class="article-foot">
+      {if $post.tags && $post.tags.length}
+      <div class="article-tags">
+        {loop $post.tags as $tag}<a href="/tag/{$tag.slug}/"># {$tag.name}</a>{/loop}
+      </div>
+      {/if}
+
+      {if $post.prev || $post.next}
+      <nav class="article-nav" aria-label="上下篇">
+        <span class="article-nav__item">
+          {if $post.prev}<span class="article-nav__label">上一篇</span><a href="{$post.prev.url}">{$post.prev.title}</a>{/if}
+        </span>
+        <span class="article-nav__item article-nav__item--next">
+          {if $post.next}<span class="article-nav__label">下一篇</span><a href="{$post.next.url}">{$post.next.title}</a>{/if}
+        </span>
+      </nav>
+      {/if}
+
+      {include comments}
+    </footer>
+  </article>
+</main>
+<script src="/themes/blackh/assets/js/detail.js?v=1.12.0"></script>
+<script src="/themes/blackh/post-enhance.js?v=1.6.0"></script>
+<script>window.__BH_READER_DEFAULTS={fontSize:Number('{$theme.readerFontSize|default:'17'}')||17,lineHeight:Number('{$theme.readerLineHeight|default:'1.8'}')||1.8,contentWidth:Number('{$theme.readerContentWidth|default:'750'}')||750};</script>
+<script defer src="/themes/blackh/assets/js/article-reader.js?v=1.2.0"></script>
+{include footer}

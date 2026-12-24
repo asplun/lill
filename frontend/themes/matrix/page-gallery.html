@@ -1,0 +1,20 @@
+{include header}
+<main class="mx-main" id="main-content" tabindex="-1">
+  <section class="mx-banner">
+    <div class="mx-banner-led">
+      <canvas class="mx-led-canvas" data-mx-led="GALLERY" data-mx-led-mode="banner" aria-hidden="true"></canvas>
+    </div>
+    <div class="mx-banner-bar">
+      <h1 class="mx-banner-title">{$post.title|default:'相册'}</h1>
+      <span class="mx-mono mx-muted" data-mx-gallery-count>加载中...</span>
+    </div>
+  </section>
+
+  <section class="mx-tpl-shell" data-mx-page="gallery" data-mx-gallery-raw="{$theme.galleryItems}">
+    <div class="mx-gallery-host" data-mx-gallery-host>
+      <div class="mx-empty"><p>正在加载相册...</p></div>
+    </div>
+  </section>
+</main>
+<script defer src="/themes/matrix/assets/pages.js?v=1.10.4"></script>
+{include footer}

@@ -4,7 +4,12 @@ pub async fn admin_widgets_list(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(
+        &ctx,
+        &headers,
+        false,
+        &["admin", "editor", "author", "contributor"],
+    )?;
     let conn = ctx.conn();
     let mut items = Vec::new();
     if let Ok(mut stmt) = conn.prepare("SELECT id,name,type,content,position,sort_order,enabled,created_at,updated_at FROM widgets ORDER BY sort_order ASC, rowid ASC")

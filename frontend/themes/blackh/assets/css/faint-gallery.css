@@ -1,0 +1,601 @@
+/* ==========================================================================
+   blackH · 单相册展览页 v5.0.0（对标 faint-film.com 三栏白纸影展构图）
+   - 彻底去除臃肿蓝底模糊框与笨重右侧文件列表，让照片本身在纯白/深灰纸面上干净呼吸
+   - 左栏：展签区（日期/地点、相册名、简介、当前单张编号与图注）
+   - 中栏：纯粹无框大幅作品舞台（支持左右拖拽、键盘 ←/→、点击放大进入全屏原图灯箱）
+   - 右栏：Faint Film 标志性 3 列黑白接触印相矩阵（悬停/当前态黑幕 + 极细 + 十字准星）
+   - 底部：悬浮水玻璃控制胶囊（上一张 · 返回相册 · 原图 · 下一张）
+   ========================================================================== */
+
+.bh-faint-shell {
+  position: relative;
+  width: 100%;
+  min-height: calc(100svh - 68px);
+  padding: 0 clamp(20px, 3vw, 48px) 96px;
+  color: var(--ink, #16171a);
+  font-family: var(--sans, 'DingTalk JinBuTi', sans-serif);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+/* ---------- 三栏美术馆展览网格 ---------- */
+.ff-exhibit {
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(210px, 256px) minmax(0, 1fr) minmax(188px, 224px);
+  column-gap: clamp(24px, 3.6vw, 56px);
+  align-items: center;
+  min-height: clamp(500px, calc(100svh - 190px), 740px);
+}
+
+/* 左栏：静谧展签 */
+.ff-plaque {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  animation: ffFadeUp 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ff-kicker {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--soft, #8b919d);
+}
+
+.ff-title {
+  margin: 0;
+  font-size: clamp(24px, 2.2vw, 32px);
+  line-height: 1.18;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: var(--ink, #16171a);
+}
+
+.ff-album-desc {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted, #5c616d);
+  text-wrap: pretty;
+}
+
+.ff-rule {
+  width: 28px;
+  height: 1px;
+  margin: 14px 0 10px;
+  background: rgba(22, 23, 26, 0.14);
+}
+
+.ff-shot-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ff-counter {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.ff-counter b {
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.ff-counter i {
+  font-style: normal;
+  opacity: 0.4;
+  margin: 0 4px;
+}
+
+.ff-shot-title {
+  font-size: 14.5px;
+  line-height: 1.4;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.ff-shot-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* 中栏：纯粹无框作品舞台（零模糊底盒、零卡片阴影） */
+.ff-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(440px, 66svh, 680px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  animation: ffFadeUp 0.64s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+}
+
+.ff-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ff-frame:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
+}
+
+.ff-frame.is-dragging {
+  cursor: grabbing;
+}
+
+.ba-layers {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ba-layers.is-dragging {
+  transition: none;
+}
+
+.ba-photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 3px;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+  box-shadow: none !important;
+  will-change: transform, opacity;
+}
+
+.ba-photo.is-active {
+  opacity: 1;
+}
+
+/* 右栏：Faint Film 3 列黑白接触印相矩阵 */
+.ff-contact {
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+  animation: ffFadeUp 0.64s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.ff-contact__grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  max-height: clamp(320px, 52svh, 520px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+
+.ff-contact__grid::-webkit-scrollbar {
+  display: none;
+}
+
+.ff-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--surface, #eceef2);
+  cursor: pointer;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ff-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: grayscale(100%);
+  transition: filter 0.36s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ff-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 15, 19, 0.68);
+  opacity: 0;
+  transition: opacity 0.32s ease;
+  pointer-events: none;
+}
+
+.ff-tile::before {
+  content: "+";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.82);
+  z-index: 2;
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1;
+  color: #ffffff;
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.ff-tile.is-active::after,
+.ff-tile:hover::after {
+  opacity: 1;
+}
+
+.ff-tile.is-active::before,
+.ff-tile:hover::before {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.ff-tile.is-active img,
+.ff-tile:hover img {
+  filter: grayscale(35%);
+  transform: scale(1.04);
+}
+
+.ff-tile:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ---------- 底部居中悬浮控制胶囊（对标 faint-film .p-single__grid-nav × BOHE 水玻璃） ---------- */
+.ff-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 42px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(22, 23, 26, 0.08);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+  backdrop-filter: blur(22px) saturate(1.35);
+}
+
+.ff-dock__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--ink, #16171a);
+  font-size: 12.5px;
+  font-family: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 180ms ease, opacity 180ms ease;
+}
+
+.ff-dock__btn svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  display: block;
+}
+
+.ff-dock__btn:focus {
+  outline: none;
+}
+
+.ff-dock__btn:focus-visible {
+  outline: 1.5px solid rgba(22, 23, 26, 0.3);
+  outline-offset: 2px;
+}
+
+.ff-dock__btn:hover:not(:disabled) {
+  background: rgba(22, 23, 26, 0.065);
+}
+
+.ff-dock__btn:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.ff-dock__sep {
+  width: 1px;
+  height: 15px;
+  background: rgba(22, 23, 26, 0.1);
+}
+
+/* ---------- 全屏原图灯箱 ---------- */
+.ba-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 72px;
+  background: rgba(14, 15, 19, 0.92);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  color: #ffffff;
+}
+
+.ba-lightbox[hidden] {
+  display: none;
+}
+
+.ba-lightbox__bar {
+  position: fixed;
+  top: 20px;
+  left: 28px;
+  right: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.ba-lightbox__counter {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.ba-lightbox__counter b {
+  font-weight: 400;
+  color: #ffffff;
+}
+
+.ba-lightbox__counter i {
+  font-style: normal;
+  opacity: 0.45;
+  margin: 0 4px;
+}
+
+.ba-lightbox__btn,
+.ba-lightbox__nav {
+  pointer-events: auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 180ms ease, opacity 180ms ease;
+}
+
+.ba-lightbox__btn:hover,
+.ba-lightbox__nav:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.ba-lightbox__nav {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.ba-lightbox__nav--prev { left: 22px; }
+.ba-lightbox__nav--next { right: 22px; }
+.ba-lightbox__nav:disabled { opacity: 0.24; cursor: default; }
+
+.ba-lightbox__img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 3px;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.ba-lightbox__caption {
+  position: fixed;
+  left: 28px;
+  right: 28px;
+  bottom: 22px;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+  pointer-events: none;
+}
+
+.faint-comments-wrap {
+  width: min(100%, 860px);
+  margin: 24px auto 72px;
+  padding: 0 clamp(16px, 3vw, 40px);
+}
+
+/* ---------- 夜间模式 ---------- */
+html[data-theme='dark'] .ff-rule {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme='dark'] .ff-tile {
+  background: #23242a;
+}
+
+html[data-theme='dark'] .ff-dock {
+  background: rgba(24, 24, 27, 0.8);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme='dark'] .ff-dock__btn {
+  color: #f4f4f5;
+}
+
+html[data-theme='dark'] .ff-dock__btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme='dark'] .ff-dock__btn:focus-visible {
+  outline-color: rgba(255, 255, 255, 0.35);
+}
+
+html[data-theme='dark'] .ff-dock__sep {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- 响应式（平板与 390px 移动端零横向溢出） ---------- */
+@media (max-width: 1024px) {
+  .bh-faint-shell {
+    min-height: auto;
+    padding: 16px 20px 96px;
+    justify-content: flex-start;
+  }
+
+  .ff-exhibit {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    min-height: auto;
+  }
+
+  .ff-plaque {
+    order: 1;
+  }
+
+  .ff-rule {
+    margin: 8px 0 6px;
+  }
+
+  .ff-stage {
+    order: 2;
+    height: clamp(280px, 48svh, 460px);
+  }
+
+  .ff-contact {
+    order: 3;
+    justify-content: center;
+  }
+
+  .ff-contact__grid {
+    max-width: 420px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    max-height: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .bh-faint-shell {
+    padding: 12px 14px 88px;
+  }
+
+  .ff-title {
+    font-size: 22px;
+  }
+
+  .ff-stage {
+    height: auto;
+    aspect-ratio: 4 / 3;
+    max-height: 48svh;
+  }
+
+  .ff-dock {
+    bottom: 16px;
+    height: 38px;
+    padding: 0 6px;
+    gap: 2px;
+    max-width: calc(100vw - 24px);
+  }
+
+  .ff-dock__btn {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .ff-dock__btn svg {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+  }
+
+  .ff-dock__btn span {
+    display: inline;
+  }
+
+  .ff-dock__zoom {
+    display: none;
+  }
+
+  .ba-lightbox {
+    padding: 56px 16px;
+  }
+
+  .ba-lightbox__nav--prev { left: 10px; }
+  .ba-lightbox__nav--next { right: 10px; }
+}
+
+@keyframes ffFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-plaque,
+  .ff-stage,
+  .ff-contact {
+    animation: none !important;
+  }
+
+  .ba-layers,
+  .ff-tile img,
+  .ff-tile::before,
+  .ff-tile::after {
+    transition: none !important;
+  }
+}

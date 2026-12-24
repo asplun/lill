@@ -1,0 +1,32 @@
+<footer class="site-footer" id="footer">
+    <div class="site-footer__inner">
+        <div class="site-footer__brand">
+            <img class="site-footer__wordmark" src="/themes/blackh/assets/brand/bohe-wordmark.svg" alt="{$theme.siteBrandName|default:$site.name}" height="16">
+            {if $theme.footerNote}<p class="site-footer__note">{$theme.footerNote}</p>{/if}
+        </div>
+        <div class="site-footer__cols">
+            <nav class="site-footer__col" aria-label="内容导航">
+                <a href="/">首页</a>
+                <a href="{$theme.articlesPageUrl|default:'/page/articles'}">文章</a>
+                <a href="{$theme.momentsPageUrl|default:'/moments'}">动态</a>
+                <a href="{$theme.galleryPageUrl|default:'/page/gallery'}">相册</a>
+                <a href="{$theme.videosPageUrl|default:'/page/videos'}">视频</a>
+                <a href="{$theme.musicPageUrl|default:'/page/music'}">音乐</a>
+                <a href="{$theme.doubanPageUrl|default:'/page/douban'}">豆瓣</a>
+                <a href="{$theme.bangumiPageUrl|default:'/page/bangumi'}">番剧</a>
+            </nav>
+            <nav class="site-footer__col" aria-label="更多页面">
+                <a href="{$theme.archivePageUrl|default:'/archive'}">归档</a>
+                <a href="{$theme.friendsPageUrl|default:'/page/friends'}">友链</a>
+                <a href="{$theme.guestbookPageUrl|default:'/moments'}">留言</a>
+                <a href="{$theme.searchPageUrl|default:'/search'}">搜索</a>
+                {if $theme.navShowAdmin != '0'}<a href="/admin/">后台</a>{/if}
+            </nav>
+        </div>
+    </div>
+    <div class="site-footer__meta">
+        <span>© {$site.year} {$theme.authorName|default:'薄荷'}</span>
+        {if $theme.icpCode}<span>{$theme.icpCode}</span>{/if}
+        <a class="site-footer__top" href="#top" aria-label="回到顶部">回到顶部</a>
+    </div>
+</footer>

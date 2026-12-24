@@ -234,6 +234,19 @@ pub async fn install(
     let conn = ctx.conn();
     conn.execute("BEGIN IMMEDIATE", [])
         .map_err(|e| err(500, format!("安装失败：{}", e)))?;
+    let already: Option<String> = conn
+        .query_row(
+            "SELECT value FROM options WHERE key='installed'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()
+        .ok()
+        .flatten();
+    if already.as_deref() == Some("true") {
+        let _ = conn.execute("ROLLBACK", []);
+        return Err(err(409, "站点已安装，如需重装请先清空数据库"));
+    }
     let result: Result<(), rusqlite::Error> = (|| {
         conn.execute("INSERT INTO users (id, username, email, password, nickname, role, status) VALUES (?1,?2,?3,?4,?5,'admin','active')",
             params![admin_id, admin_user, admin_email, hash_password(&admin_pass), admin_user])?;
@@ -357,6 +370,7 @@ pub async fn install(
                 &admin_user,
                 "admin",
                 &csrf,
+                0,
                 7 * 24 * 3600 * 1000,
             );
             Ok(Json(json!({

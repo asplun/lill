@@ -1,0 +1,163 @@
+{include header}
+<script>document.body.classList.add('bh-inner','bh-music');</script>
+<main
+    id="main"
+    class="mp is-rack is-intro is-booting"
+    data-mp
+    data-mode="rack"
+    data-api="{$theme.metingApiUrl|default:'/api/v1/meting'}"
+    data-info-api="{$theme.metingApiUrl|default:'/api/v1/meting'}"
+    data-server="{$theme.metingServer|default:'netease'}"
+    data-playlists="{$theme.metingPlaylists|default:'[]'}"
+    data-default-mode="{$theme.musicDefaultMode|default:'order'}"
+    data-default-volume="{$theme.musicDefaultVolume|default:'80'}"
+    data-visualizer="{if $theme.musicVisualizer == '0'}0{else}1{/if}"
+    data-track-count="0"
+    data-audio-count="0"
+    data-has-audio="false"
+    data-tracks="{$theme.musicPlaylist}"
+    aria-label="音乐唱片架"
+>
+  <div class="mp-preloader" data-preloader data-preloader-from="2020" aria-hidden="true">
+    <div class="mp-preloader-count" data-preloader-count>
+      <span class="mp-preloader-cell" data-preloader-cell="drum"><span class="mp-preloader-shell" data-preloader-shell><span class="mp-preloader-drum" data-preloader-inner><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span></span></span></span>
+      <span class="mp-preloader-cell" data-preloader-cell="drum"><span class="mp-preloader-shell" data-preloader-shell><span class="mp-preloader-drum" data-preloader-inner><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span></span></span></span>
+      <span class="mp-preloader-cell" data-preloader-cell="drum"><span class="mp-preloader-shell" data-preloader-shell><span class="mp-preloader-drum" data-preloader-inner><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span></span></span></span>
+      <span class="mp-preloader-cell is-pct" data-preloader-cell="pct"><span class="mp-preloader-shell" data-preloader-shell><span class="mp-preloader-glyph" data-preloader-inner>%</span></span></span>
+    </div>
+    <div class="mp-preloader-left" data-preloader-side>
+      <div class="mp-preloader-side-line"><div class="mp-preloader-side-text" data-preloader-side-text>{$theme.siteBrandName|default:'BOHE'} · {$page.title|default:'音乐'}</div></div>
+    </div>
+    <div class="mp-preloader-right" data-preloader-side>
+      <div class="mp-preloader-side-line">
+        <div class="mp-preloader-side-text" data-preloader-side-text>
+          <span class="mp-preloader-years">
+            <span class="mp-preloader-cell" data-preloader-year="2"><span class="mp-preloader-shell"><span class="mp-preloader-drum" data-preloader-inner><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span></span></span></span>
+            <span class="mp-preloader-cell" data-preloader-year="0"><span class="mp-preloader-shell"><span class="mp-preloader-drum" data-preloader-inner><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span></span></span></span>
+            <span class="mp-preloader-cell" data-preloader-year="2"><span class="mp-preloader-shell"><span class="mp-preloader-drum" data-preloader-inner><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span></span></span></span>
+            <span class="mp-preloader-cell" data-preloader-year="0"><span class="mp-preloader-shell"><span class="mp-preloader-drum" data-preloader-inner><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span><span class="mp-preloader-d">0</span><span class="mp-preloader-d">1</span><span class="mp-preloader-d">2</span><span class="mp-preloader-d">3</span><span class="mp-preloader-d">4</span><span class="mp-preloader-d">5</span><span class="mp-preloader-d">6</span><span class="mp-preloader-d">7</span><span class="mp-preloader-d">8</span><span class="mp-preloader-d">9</span></span></span></span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mp-count" aria-live="off"><b data-index>01</b><i>—</i><span data-total>00</span></div>
+
+  <aside class="mp-meta" aria-label="当前歌单信息">
+    <h1 class="mp-meta-title" data-meta-title>{$page.title|default:'音乐'}</h1>
+    <dl class="mp-meta-facts">
+      <div data-meta-owner-row hidden><dt>创建者</dt><dd data-meta-owner></dd></div>
+      <div><dt>曲目</dt><dd data-meta-count>0 首</dd></div>
+      <div><dt>来源</dt><dd data-meta-source>主题歌单</dd></div>
+      <div class="mp-meta-warn" data-meta-noaudio><dt>音源</dt><dd>未配置音源</dd></div>
+    </dl>
+  </aside>
+
+  <section class="mp-stage" data-stage aria-label="唱片架">
+    <canvas class="mp-gl" data-gl tabindex="0" role="application" aria-label="唱片架：滚轮或左右方向键切换唱片，点击中心光盘或回车进入播放，空格翻转光盘，Esc 返回唱片架"></canvas>
+    <p class="mp-ghost" data-ghost aria-hidden="true">—</p>
+    <div class="mp-lyr" data-lyr aria-label="歌词">
+      <ol class="mp-lyrics" data-lyrics></ol>
+      <ol class="mp-lyrics mp-lyrics--on" data-lyrics-on aria-hidden="true"></ol>
+    </div>
+    <div class="mp-rail" data-rail></div>
+  </section>
+
+  <div class="mp-rack-dock">
+    <div class="mp-rack-left">
+      <div class="mp-mini" data-mini hidden>
+        <button type="button" class="mp-mini-open" data-mini-open aria-label="展开播放器">
+          <span class="mp-mini-art" data-mini-art></span>
+          <span class="mp-mini-meta"><b data-mini-title>—</b><i data-mini-artist>BOHE</i></span>
+          <span class="mp-mini-time" data-mini-time>0:00 / 0:00</span>
+        </button>
+        <button type="button" class="mp-mini-play" data-mini-play aria-label="播放 / 暂停" disabled>
+          <svg class="bohe-icon mp-ico mp-ico-play" viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7.2 5 15.4 10 7.2 15Z"/></svg>
+          <svg class="bohe-icon mp-ico mp-ico-pause" viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="6.6" y="5" width="2.4" height="10" rx="1"/><rect x="11" y="5" width="2.4" height="10" rx="1"/></svg>
+        </button>
+      </div>
+      <span class="mp-noaudio-pill" data-rack-noaudio><i class="mp-noaudio-dot" aria-hidden="true"></i><span>未配置音源</span></span>
+    </div>
+    <div class="mp-rack-nav" aria-label="唱片架导航">
+      <span class="mp-rack-hint">滚轮切换 · 点击中心光盘播放 · 空格翻转</span>
+      <span class="mp-rack-counter" aria-live="off"><b data-rack-index>01</b><i>/</i><span data-rack-total>00</span></span>
+      <div class="mp-rack-btns">
+        <button type="button" data-rack-prev aria-label="上一张唱片" title="上一张唱片"><svg class="bohe-icon mp-ico" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.2 5.4 7.6 10l4.6 4.6"/></svg></button>
+        <button type="button" data-rack-next aria-label="下一张唱片" title="下一张唱片"><svg class="bohe-icon mp-ico" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.8 5.4 12.4 10l-4.6 4.6"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="mp-drawer-scrim" data-drawer-scrim aria-hidden="true"></div>
+  <aside class="mp-drawer" id="mp-drawer" data-drawer aria-label="歌曲列表" inert>
+    <div class="mp-drawer-head">
+      <div class="mp-drawer-copy"><strong data-drawer-title>{$page.title|default:'音乐'}</strong><span data-drawer-count></span></div>
+      <button type="button" class="mp-drawer-close" data-drawer-close aria-label="关闭歌曲列表"><svg class="bohe-icon mp-ico" viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="m5.4 5.4 9.2 9.2M14.6 5.4l-9.2 9.2"/></svg></button>
+    </div>
+    <label class="mp-drawer-search">
+      <svg class="bohe-icon mp-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.2"/><path d="m12.9 12.9 3.5 3.5"/></svg>
+      <input type="search" data-drawer-search placeholder="搜索曲名或歌手…" autocomplete="off" aria-label="搜索歌曲">
+    </label>
+    <ol class="mp-drawer-list" data-drawer-list></ol>
+  </aside>
+
+  <footer class="mp-bar" aria-label="播放控制">
+    <div class="mp-now">
+      <button class="mp-thumb" type="button" data-thumb aria-label="展开歌曲列表" aria-controls="mp-drawer" aria-expanded="false"><span class="mp-thumb-hint" aria-hidden="true"><svg class="bohe-icon mp-ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M3.4 5.6h13.2M3.4 10h8M3.4 14.4h5.2"/></svg></span></button>
+      <span class="mp-nowtxt"><b data-title>—</b><span class="mp-nowsub"><i data-artist>BOHE</i><em class="mp-bar-noaudio" data-bar-noaudio>未配置音源</em></span></span>
+    </div>
+    <div class="mp-ctrl">
+      <button type="button" data-prev aria-label="上一首" title="上一首"><svg class="bohe-icon mp-ico" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.4v9.2M14.8 5.6 8.2 10l6.6 4.4V5.6Z"/></svg></button>
+      <button type="button" class="mp-ctrl-play" data-play aria-label="播放" title="未配置音源" disabled>
+        <svg class="bohe-icon mp-ico mp-ico-play" viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7.2 5.2 15.2 10 7.2 14.8Z"/></svg>
+        <svg class="bohe-icon mp-ico mp-ico-pause" viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="6.6" y="5.2" width="2.4" height="9.6" rx="1"/><rect x="11" y="5.2" width="2.4" height="9.6" rx="1"/></svg>
+      </button>
+      <button type="button" data-next aria-label="下一首" title="下一首"><svg class="bohe-icon mp-ico" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5.4v9.2M5.2 5.6 11.8 10l-6.6 4.4V5.6Z"/></svg></button>
+      <span class="mp-ctrl-sep" aria-hidden="true"></span>
+      <button type="button" class="mp-ctrl-sub" data-shuffle aria-label="随机播放" aria-pressed="false" title="随机播放"><svg class="bohe-icon mp-ico" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 6h2.6c1.5 0 2.4.8 3.4 2.3l2 3.4c1 1.5 1.9 2.3 3.4 2.3h2.2M14.4 11.6l2.4 2.4-2.4 2.4M3.2 14h2.6c1.5 0 2.4-.8 3.4-2.3l.4-.6M10.8 8.9l.4-.6C12.2 6.8 13.1 6 14.6 6h2.2M14.4 3.6 16.8 6l-2.4 2.4"/></svg></button>
+      <button type="button" class="mp-ctrl-sub" data-repeat aria-label="单曲循环" aria-pressed="false" title="单曲循环"><svg class="bohe-icon mp-ico" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.6 3.8 16 6.1l-2.4 2.3"/><path d="M4.2 9.4V8.2A2.1 2.1 0 0 1 6.3 6.1h9.5"/><path d="M6.4 16.2 4 13.9l2.4-2.3"/><path d="M15.8 10.6v1.2a2.1 2.1 0 0 1-2.1 2.1H4.2"/></svg></button>
+    </div>
+    <div class="mp-prog">
+      <time data-time>0:00</time>
+      <div class="mp-line" data-line>
+        <canvas class="mp-string-canvas" data-string-canvas aria-hidden="true"></canvas>
+        <span class="mp-seek-preview" data-seek-preview hidden>0:00</span>
+        <input class="mp-seek" type="range" data-seek min="0" max="1000" value="0" aria-label="播放进度" disabled>
+      </div>
+      <time data-dur>0:00</time>
+    </div>
+    <div class="mp-bar-extra">
+      <div class="mp-vol" data-vol-wrap>
+        <button type="button" class="mp-vol-trigger" data-vol-toggle aria-label="调节音量" aria-expanded="false" aria-controls="mp-vol-pop" title="音量">
+          <svg class="bohe-icon mp-ico mp-ico-vol" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 8h2.6l3.4-2.8v9.6L6.2 12H3.6Z"/><path d="M12.4 7.4a3.5 3.5 0 0 1 0 5.2M14.6 5.4a6.2 6.2 0 0 1 0 9.2"/></svg>
+          <svg class="bohe-icon mp-ico mp-ico-muted" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 8h2.6l3.4-2.8v9.6L6.2 12H3.6Z"/><path d="m12.8 7.6 3.6 4.8M16.4 7.6l-3.6 4.8"/></svg>
+        </button>
+        <div class="mp-vol-pop" id="mp-vol-pop" data-vol-pop hidden>
+          <span class="mp-vol-val" data-vol-val>{$theme.musicDefaultVolume|default:'80'}%</span>
+          <div class="mp-vol-track">
+            <span class="mp-vol-rail" aria-hidden="true"><i data-vol-fill></i></span>
+            <input class="mp-vol-range" type="range" data-volume min="0" max="100" value="{$theme.musicDefaultVolume|default:'80'}" aria-label="音量">
+          </div>
+          <button type="button" class="mp-vol-mute" data-mute aria-label="静音" title="静音 / 取消静音">
+            <svg class="bohe-icon mp-ico mp-ico-vol" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 8h2.6l3.4-2.8v9.6L6.2 12H3.6Z"/><path d="M12.4 7.4a3.5 3.5 0 0 1 0 5.2"/></svg>
+            <svg class="bohe-icon mp-ico mp-ico-muted" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 8h2.6l3.4-2.8v9.6L6.2 12H3.6Z"/><path d="m12.8 7.6 3.6 4.8M16.4 7.6l-3.6 4.8"/></svg>
+          </button>
+        </div>
+      </div>
+      <button type="button" class="mp-rack-btn mp-playlist-btn" data-drawer-toggle aria-controls="mp-drawer" aria-expanded="false" aria-label="打开歌单列表" title="歌单列表">
+        <svg class="bohe-icon mp-ico" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 5.4h13.6M3.2 10h8.4M3.2 14.6h5.4M15.6 10.2v4.6a1.5 1.5 0 1 1-1.1-1.45V11l2.3-.65V13.2a1.5 1.5 0 1 1-1.1-1.45"/></svg>
+        <span>歌单</span>
+      </button>
+      <button type="button" class="mp-rack-btn" data-back-rack aria-label="返回唱片架" title="返回唱片架">
+        <svg class="bohe-icon mp-ico" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 5.4h11.6M4.2 10h11.6M4.2 14.6h11.6"/></svg>
+        <span>唱片架</span>
+      </button>
+    </div>
+  </footer>
+
+  <p class="mp-status" data-status aria-live="polite"></p>
+  <p class="mp-version" aria-label="版本">blackH v4.8.0</p>
+</main>
+<script type="module" src="/themes/blackh/assets/js/music-room.js?v=4.8.2"></script>
+{include footer}

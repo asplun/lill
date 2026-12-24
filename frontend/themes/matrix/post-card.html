@@ -1,0 +1,22 @@
+<article class="mx-card{if $post.cover_image} has-cover{/if}" data-mx-dither-card data-mx-seed="{$post.slug|default:$post.id}" data-mx-cat="{$post.category_slug|default:'default'}">
+  <div class="mx-card-dither" aria-hidden="true"></div>
+  <div class="mx-card-body">
+    <div class="mx-card-meta">
+      <time class="mx-mono" datetime="{$post.published_at}">{$post.published_at|date:'Y.m.d'}</time>
+      {if $post.category_name}<a class="mx-cat-chip" href="/category/{$post.category_slug}">{$post.category_name}</a>{/if}
+      {if $post.sticky}<span class="mx-pin-chip">置顶</span>{/if}
+      {if $post.view_count}<span class="mx-mono mx-muted">{$post.view_count} 阅读</span>{/if}
+    </div>
+    <h2 class="mx-card-title"><a href="{$post.url}">{$post.title}</a></h2>
+    {if $post.excerpt}
+    <p class="mx-card-excerpt">{$post.excerpt|truncate:140}</p>
+    {/if}
+  </div>
+  {if $post.cover_image}
+  <a class="mx-card-thumb" href="{$post.url}" tabindex="-1" aria-hidden="true">
+    <img src="{$post.cover_image}" alt="{$post.title}" loading="lazy" decoding="async">
+  </a>
+  {else}
+  <a class="mx-card-badge" href="{$post.url}" tabindex="-1" aria-hidden="true" data-mx-glyph="{$post.category_name|default:'文'}"></a>
+  {/if}
+</article>

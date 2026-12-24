@@ -22,7 +22,7 @@ lill-api（Rust / Axum，SQLite WAL）
 - **前后端分离**：`lill-api` 只返回 JSON；`lill-web` 独立负责模板渲染、SSR、静态发布、缓存与静态资源；后台是独立静态 SPA。
 - **复杂主题不卡**：模板只在 Rust 服务端编译渲染；公开页面预渲染为版本化 HTML，正常访问由网关/服务直接返回静态文件，带 ETag/304 与 `X-Render-Cache` 状态。
 - **前台发布（说说）**：`/moments/` 公开说说流；管理员、编辑、作者登录后通过右下角「+ 发布说说」直接发布文字、图片、位置与心情，支持点赞、删除。
-- **主题协议**：`frontend/themes/<id>/theme.json` + HTML 模板 + `style.css` + `theme.js`；模板语法支持 `{include}`、`{if}/{else}/{/if}`、`{loop ... as ...}`、`{$var|filter}`、`{* comment *}`；默认主题内置 `moments.html`。
+- **主题协议**：`frontend/themes/<id>/theme.json` + HTML 模板 + `style.css` + `theme.js`；模板语法支持 `{include}`、`{if}/{else}/{/if}`、`{loop ... as ...}`、`{$var|filter}`、`{* comment *}`；默认主题内置 `moments.html`。主题还可在 `theme.json` 中声明 `editorFields` 与 `editorExtension`，向后台编辑器提供字段、显隐条件和自定义脚本/插槽，详见 [主题编辑器扩展](docs/主题编辑器扩展.md)。
 - **安装与部署分离**：部署只需要两个 Rust 二进制 + 数据目录；首次通过 `/admin/install/` 可视化向导完成站点、管理员、主题与阅读/评论/永久链接初始化。
 
 ## 目录结构

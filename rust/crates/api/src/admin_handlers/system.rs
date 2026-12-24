@@ -4,7 +4,12 @@ pub async fn dashboard_stats(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(
+        &ctx,
+        &headers,
+        false,
+        &["admin", "editor", "author", "contributor"],
+    )?;
     let conn = ctx.conn();
     let count = |sql: &str| -> i64 { conn.query_row(sql, [], |r| r.get(0)).unwrap_or(0) };
     Ok(ok(json!({
@@ -22,7 +27,7 @@ pub async fn system_stats(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin", "editor"])?;
     let conn = ctx.conn();
     let count = |sql: &str| -> i64 { conn.query_row(sql, [], |r| r.get(0)).unwrap_or(0) };
     Ok(ok(json!({
@@ -44,7 +49,7 @@ pub async fn system_version(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin", "editor"])?;
     Ok(ok(
         json!({"version": env!("CARGO_PKG_VERSION"), "name": "lill", "runtime": "rust"}),
     ))
@@ -54,7 +59,7 @@ pub async fn system_health(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin", "editor"])?;
     Ok(ok(
         json!({"status":"ok","database":true,"storage":true,"version":env!("CARGO_PKG_VERSION")}),
     ))
@@ -64,7 +69,7 @@ pub async fn system_monitor(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin", "editor"])?;
     Ok(ok(
         json!({"uptime":1,"memory":{"rss":0,"heapUsed":0},"loadavg":[0,0,0]}),
     ))
@@ -74,7 +79,7 @@ pub async fn system_sites(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin", "editor"])?;
     let name = ctx.option("site_name", "lill");
     Ok(ok(
         json!([{"name": name, "url": ctx.option("site_url", "")}]),
@@ -86,7 +91,7 @@ pub async fn admin_logs_list(
     headers: HeaderMap,
     Query(query): QueryMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin", "editor"])?;
     let conn = ctx.conn();
     let page = q(&query, "page")
         .and_then(|v| v.parse::<i64>().ok())
@@ -135,7 +140,7 @@ pub async fn admin_logs_stats(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin", "editor"])?;
     let conn = ctx.conn();
     let total: i64 = conn
         .query_row("SELECT COUNT(*) FROM logs", [], |r| r.get(0))
@@ -155,7 +160,7 @@ pub async fn admin_plugins_list(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin", "editor"])?;
     let conn = ctx.conn();
     let mut items = Vec::new();
     if let Ok(mut stmt) = conn.prepare("SELECT id, dir, name, version, description, active, created_at FROM plugins ORDER BY name")
@@ -173,7 +178,12 @@ pub async fn admin_plugin_menus(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(
+        &ctx,
+        &headers,
+        false,
+        &["admin", "editor", "author", "contributor"],
+    )?;
     Ok(ok(json!([])))
 }
 
@@ -181,7 +191,7 @@ pub async fn admin_backup_list(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin", "editor"])?;
     let dir = ctx.cfg.data_dir.join("backups");
     let mut items = Vec::new();
     if let Ok(entries) = std::fs::read_dir(&dir) {
@@ -218,6 +228,6 @@ pub async fn admin_backup_progress(
     State(ctx): State<AppCtx>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    require_auth(&ctx, &headers, false)?;
+    require_role(&ctx, &headers, false, &["admin", "editor"])?;
     Ok(ok(json!({"progress": 0, "message": "空闲"})))
 }

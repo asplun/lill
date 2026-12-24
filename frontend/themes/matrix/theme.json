@@ -1,0 +1,590 @@
+{
+  "id": "matrix",
+  "name": "Matrix 点阵",
+  "version": "1.10.4",
+  "description": "点阵 LED 视觉语言博客主题：暗黑点阵画布、有机像素消散卡片、TriM3 双态列表菜单、全套独立模板页与可视化设置工作台",
+  "author": "BOHE",
+  "settingsUrl": "/themes/matrix/settings.html",
+  "assets": {
+    "style": true,
+    "script": true
+  },
+  "editorFields": [
+    {
+      "group": "视频信息",
+      "key": "videoUrl",
+      "label": "视频地址",
+      "type": "text",
+      "default": "",
+      "description": "主分类选「影像」时填写：支持 B 站 / 抖音分享链接，以及 mp4 / webm 直链。"
+    },
+    {
+      "group": "视频信息",
+      "key": "videoOrientation",
+      "label": "画幅方向",
+      "type": "select",
+      "default": "landscape",
+      "options": [
+        { "value": "landscape", "label": "横屏 16:9" },
+        { "value": "portrait", "label": "竖屏 9:16" }
+      ],
+      "description": "竖屏短片用 9:16 放映。"
+    },
+    {
+      "group": "视频信息",
+      "key": "videoPoster",
+      "label": "视频封面图",
+      "type": "text",
+      "default": "",
+      "description": "图片 URL；留空使用上方「封面图」或主题默认图。"
+    },
+    {
+      "group": "视频信息",
+      "key": "videoDuration",
+      "label": "视频时长",
+      "type": "text",
+      "default": "",
+      "description": "选填，例如 05:06。"
+    },
+    {
+      "group": "相册图集",
+      "key": "xGalleryPhotos",
+      "label": "相册图集（JSON）",
+      "type": "textarea",
+      "default": "",
+      "description": "主分类选「相册」时填写：JSON 数组，每项 {\"url\":\"图片地址\",\"title\":\"标题\"}；留空时使用封面图作为单张照片。"
+    }
+  ],
+  "templates": [
+    { "file": "page-articles.html", "name": "文章" },
+    { "file": "page-gallery.html", "name": "相册" },
+    { "file": "page-albums.html", "name": "相册（TriM3）" },
+    { "file": "page-videos.html", "name": "视频" },
+    { "file": "page-music.html", "name": "音乐" },
+    { "file": "page-douban.html", "name": "豆瓣" },
+    { "file": "page-bangumi.html", "name": "番剧" },
+    { "file": "page-friends.html", "name": "友链" },
+    { "file": "page-links.html", "name": "友链（TriM3）" },
+    { "file": "page-moments.html", "name": "说说" },
+    { "file": "page-moment.html", "name": "说说（TriM3）" },
+    { "file": "page-archive.html", "name": "归档" },
+    { "file": "page-about.html", "name": "关于" }
+  ],
+  "settings": [
+    {
+      "group": "首屏与点阵",
+      "key": "hero_matrix_text",
+      "label": "首屏点阵大字",
+      "type": "text",
+      "default": "BOHE MATRIX",
+      "description": "首页顶部 LED 点阵画布文字，留空默认使用站点名称。"
+    },
+    {
+      "group": "首屏与点阵",
+      "key": "heroImage",
+      "label": "首屏大图 URL",
+      "type": "text",
+      "default": "",
+      "description": "首页顶部大图（模糊底 + 居中方形图），留空则使用关于页头像。"
+    },
+    {
+      "group": "首屏与点阵",
+      "key": "logo_text",
+      "label": "Logo 点阵字标",
+      "type": "text",
+      "default": "B",
+      "description": "首页 Logo 方格与悬浮导轨 Logo 的 1–2 个字符。"
+    },
+    {
+      "group": "首屏与点阵",
+      "key": "hero_tagline",
+      "label": "站点副标语",
+      "type": "text",
+      "default": "",
+      "description": "显示在 Logo 右侧站点名下方，留空默认读取站点简介。"
+    },
+    {
+      "group": "首屏与点阵",
+      "key": "accent_color",
+      "label": "点阵主色",
+      "type": "select",
+      "default": "violet",
+      "options": [
+        { "value": "violet", "label": "薰衣草紫" },
+        { "value": "cyan", "label": "冷光青" },
+        { "value": "emerald", "label": "矩阵绿" },
+        { "value": "amber", "label": "琥珀金" }
+      ],
+      "description": "控制 LED 点阵主光色与交互高亮色。"
+    },
+    {
+      "group": "首屏与点阵",
+      "key": "default_mode",
+      "label": "默认明暗模式",
+      "type": "select",
+      "default": "dark",
+      "options": [
+        { "value": "dark", "label": "暗黑点阵" },
+        { "value": "light", "label": "浅纸点阵" },
+        { "value": "system", "label": "跟随系统" }
+      ],
+      "description": "访客首次打开站点时的默认主题色。"
+    },
+    {
+      "group": "社交与页脚",
+      "key": "social_github",
+      "label": "GitHub 链接",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "group": "社交与页脚",
+      "key": "social_email",
+      "label": "联系邮箱",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "group": "社交与页脚",
+      "key": "footer_text",
+      "label": "页脚点阵文案",
+      "type": "text",
+      "default": "MATRIX DOT SYSTEM"
+    },
+    {
+      "group": "社交与页脚",
+      "key": "icpCode",
+      "label": "备案号",
+      "type": "text",
+      "default": "",
+      "description": "留空则不显示。"
+    },
+    {
+      "group": "自定义样式",
+      "key": "custom_css",
+      "label": "全站自定义 CSS",
+      "type": "textarea",
+      "default": "",
+      "description": "追加注入到 <head> 的自定义样式，保存后立即生效。"
+    },
+    {
+      "group": "菜单与导航",
+      "key": "listMenuItems",
+      "label": "文章列表上方菜单",
+      "type": "textarea",
+      "default": "",
+      "description": "首页 Hero 下方、文章列表正上方的横向列表菜单；支持首页原地无刷新切换模板内容（TriM3 特色）。"
+    },
+    {
+      "group": "菜单与导航",
+      "key": "navMenuItems",
+      "label": "左侧悬浮主菜单",
+      "type": "textarea",
+      "default": "",
+      "description": "可视化编辑左侧悬浮导轨主菜单与二级子菜单，留空时使用默认全站导航。"
+    },
+    {
+      "group": "菜单与导航",
+      "key": "navShowSearch",
+      "label": "显示搜索按钮",
+      "type": "select",
+      "default": "1",
+      "options": [
+        { "value": "1", "label": "显示" },
+        { "value": "0", "label": "隐藏" }
+      ]
+    },
+    {
+      "group": "菜单与导航",
+      "key": "navShowThemeToggle",
+      "label": "显示明暗切换",
+      "type": "select",
+      "default": "1",
+      "options": [
+        { "value": "1", "label": "显示" },
+        { "value": "0", "label": "隐藏" }
+      ]
+    },
+    {
+      "group": "菜单与导航",
+      "key": "navShowAdmin",
+      "label": "显示后台入口",
+      "type": "select",
+      "default": "0",
+      "options": [
+        { "value": "1", "label": "显示" },
+        { "value": "0", "label": "隐藏" }
+      ]
+    },
+    {
+      "group": "独立页面路径",
+      "key": "articlesPageUrl",
+      "label": "文章页路径",
+      "type": "text",
+      "default": "/page/articles"
+    },
+    {
+      "group": "独立页面路径",
+      "key": "momentsPageUrl",
+      "label": "说说页路径",
+      "type": "text",
+      "default": "/moments"
+    },
+    {
+      "group": "说说分类",
+      "key": "momentCategories",
+      "label": "说说分类",
+      "type": "textarea",
+      "default": "",
+      "description": "说说页顶部菜单的独立分类，每行一个「名称|slug」，例如：日常|daily。留空时自动按说说的「心情」归类。"
+    },
+    {
+      "group": "独立页面路径",
+      "key": "galleryPageUrl",
+      "label": "相册页路径",
+      "type": "text",
+      "default": "/page/gallery"
+    },
+    {
+      "group": "独立页面路径",
+      "key": "videosPageUrl",
+      "label": "视频页路径",
+      "type": "text",
+      "default": "/page/videos"
+    },
+    {
+      "group": "独立页面路径",
+      "key": "musicPageUrl",
+      "label": "音乐页路径",
+      "type": "text",
+      "default": "/page/music"
+    },
+    {
+      "group": "独立页面路径",
+      "key": "doubanPageUrl",
+      "label": "豆瓣页路径",
+      "type": "text",
+      "default": "/page/douban"
+    },
+    {
+      "group": "独立页面路径",
+      "key": "bangumiPageUrl",
+      "label": "番剧页路径",
+      "type": "text",
+      "default": "/page/bilibili"
+    },
+    {
+      "group": "独立页面路径",
+      "key": "friendsPageUrl",
+      "label": "友链页路径",
+      "type": "text",
+      "default": "/page/friends"
+    },
+    {
+      "group": "独立页面路径",
+      "key": "archivePageUrl",
+      "label": "归档页路径",
+      "type": "text",
+      "default": "/archive"
+    },
+    {
+      "group": "独立页面路径",
+      "key": "aboutPageUrl",
+      "label": "关于页路径",
+      "type": "text",
+      "default": "/page/about"
+    },
+    {
+      "group": "音乐室",
+      "key": "metingServer",
+      "label": "默认音乐平台",
+      "type": "select",
+      "default": "netease",
+      "options": [
+        { "value": "netease", "label": "网易云" },
+        { "value": "tencent", "label": "QQ 音乐" },
+        { "value": "kugou", "label": "酷狗" },
+        { "value": "kuwo", "label": "酷我" },
+        { "value": "migu", "label": "咪咕" },
+        { "value": "qishui", "label": "汽水音乐" }
+      ]
+    },
+    {
+      "group": "音乐室",
+      "key": "metingPlaylists",
+      "label": "音乐页歌单列表",
+      "type": "textarea",
+      "default": ""
+    },
+    {
+      "group": "音乐室",
+      "key": "metingApiUrl",
+      "label": "Meting API 地址",
+      "type": "text",
+      "default": "/api/v1/meting"
+    },
+    {
+      "group": "音乐室",
+      "key": "musicPlaylist",
+      "label": "兼容文本歌单（每行 歌名|歌手|音频URL|封面URL）",
+      "type": "textarea",
+      "default": ""
+    },
+    {
+      "group": "音乐认证",
+      "key": "musicBitrate",
+      "label": "目标音质档位",
+      "type": "select",
+      "default": "320",
+      "options": [
+        { "value": "128", "label": "标准 128k" },
+        { "value": "320", "label": "极高 320k" },
+        { "value": "flac", "label": "无损 FLAC" }
+      ]
+    },
+    {
+      "group": "音乐认证",
+      "key": "musicCookieNetease",
+      "label": "网易云 Cookie",
+      "type": "password",
+      "default": ""
+    },
+    {
+      "group": "音乐认证",
+      "key": "musicCookieTencent",
+      "label": "QQ 音乐 Cookie",
+      "type": "password",
+      "default": ""
+    },
+    {
+      "group": "音乐认证",
+      "key": "musicCookieKugou",
+      "label": "酷狗 Cookie",
+      "type": "password",
+      "default": ""
+    },
+    {
+      "group": "音乐认证",
+      "key": "musicCookieKuwo",
+      "label": "酷我 Cookie",
+      "type": "password",
+      "default": ""
+    },
+    {
+      "group": "音乐认证",
+      "key": "musicCookieMigu",
+      "label": "咪咕 Cookie",
+      "type": "password",
+      "default": ""
+    },
+    {
+      "group": "音乐认证",
+      "key": "musicCookieQishui",
+      "label": "汽水音乐 Cookie",
+      "type": "password",
+      "default": ""
+    },
+    {
+      "group": "音乐认证",
+      "key": "qishuiSignerUrl",
+      "label": "汽水签名服务地址（可选）",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "group": "音乐认证",
+      "key": "metingUpstreamUrl",
+      "label": "上游 Meting 代理（可选）",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "group": "豆瓣书影音",
+      "key": "doubanUid",
+      "label": "豆瓣用户 ID / 别名",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "group": "豆瓣书影音",
+      "key": "doubanCookie",
+      "label": "豆瓣 Cookie（可选）",
+      "type": "password",
+      "default": ""
+    },
+    {
+      "group": "豆瓣书影音",
+      "key": "doubanTypes",
+      "label": "同步条目类型",
+      "type": "select",
+      "default": "all",
+      "options": [
+        { "value": "all", "label": "全部" },
+        { "value": "movie", "label": "仅电影" },
+        { "value": "book", "label": "仅读书" },
+        { "value": "music", "label": "仅音乐" }
+      ]
+    },
+    {
+      "group": "豆瓣书影音",
+      "key": "doubanFeedUrl",
+      "label": "自定义豆瓣 Feed URL（可选）",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "group": "B站追番",
+      "key": "bangumiSource",
+      "label": "首选同步源",
+      "type": "select",
+      "default": "bilibili",
+      "options": [
+        { "value": "bilibili", "label": "Bilibili 追番" },
+        { "value": "bangumi", "label": "Bangumi.tv" }
+      ]
+    },
+    {
+      "group": "B站追番",
+      "key": "bilibiliUid",
+      "label": "B站 UID",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "group": "B站追番",
+      "key": "bilibiliSessdata",
+      "label": "B站 SESSDATA（可选）",
+      "type": "password",
+      "default": ""
+    },
+    {
+      "group": "B站追番",
+      "key": "bilibiliBangumiType",
+      "label": "B站同步分类",
+      "type": "select",
+      "default": "1",
+      "options": [
+        { "value": "1", "label": "番剧" },
+        { "value": "2", "label": "追剧" },
+        { "value": "all", "label": "番剧 + 追剧" }
+      ]
+    },
+    {
+      "group": "B站追番",
+      "key": "bangumiUsername",
+      "label": "Bangumi.tv 用户名（可选）",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "group": "B站追番",
+      "key": "bangumiFeedUrl",
+      "label": "自定义番剧 Feed URL（可选）",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "group": "友链与相册",
+      "key": "galleryItems",
+      "label": "相册数据源",
+      "type": "textarea",
+      "default": ""
+    },
+    {
+      "group": "友链与相册",
+      "key": "videoItems",
+      "label": "自定义视频列表（可选）",
+      "type": "textarea",
+      "default": ""
+    },
+    {
+      "group": "友链与相册",
+      "key": "friendLinks",
+      "label": "友链列表",
+      "type": "textarea",
+      "default": ""
+    },
+    {
+      "group": "关于页终端",
+      "key": "aboutAvatar",
+      "label": "关于页头像 URL（用于 ASCII 肖像）",
+      "type": "text",
+      "default": "/themes/matrix/assets/avatar-default.jpg"
+    },
+    {
+      "group": "关于页终端",
+      "key": "aboutName",
+      "label": "终端用户名",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "group": "关于页终端",
+      "key": "aboutSubtitle",
+      "label": "终端状态栏副标题",
+      "type": "text",
+      "default": "你好，很高兴认识你。"
+    },
+    {
+      "group": "关于页终端",
+      "key": "aboutStatus",
+      "label": "当前状态",
+      "type": "text",
+      "default": "正在打磨细节与记录日常"
+    },
+    {
+      "group": "关于页终端",
+      "key": "aboutLocation",
+      "label": "所在坐标",
+      "type": "text",
+      "default": "中国 · 东八区"
+    },
+    {
+      "group": "关于页终端",
+      "key": "aboutRole",
+      "label": "个人身份（用 | 分隔）",
+      "type": "text",
+      "default": "独立博主 | 设计与代码爱好者 | 光影记录者"
+    },
+    {
+      "group": "关于页终端",
+      "key": "aboutLaunchDate",
+      "label": "建站日期（YYYY-MM-DD）",
+      "type": "text",
+      "default": "2025-01-01"
+    },
+    {
+      "group": "关于页终端",
+      "key": "aboutMotto",
+      "label": "个人自述 / 宣言",
+      "type": "text",
+      "default": "保持克制，保留好奇，把日常写进点阵与代码里。"
+    },
+    {
+      "group": "关于页终端",
+      "key": "aboutTags",
+      "label": "兴趣标签（逗号分隔）",
+      "type": "text",
+      "default": "界面设计, 前端动效, 摄影与光影, 独立博客, 咖啡与音乐, 极简主义, 点阵美学, 写作记录, 开源探索, 胶片色彩, 阅读思考, 城市漫步"
+    },
+    {
+      "group": "关于页档案",
+      "key": "aboutAsciiMode",
+      "label": "点阵肖像默认模式",
+      "type": "select",
+      "default": "color",
+      "options": [
+        { "value": "color", "label": "全彩点阵" },
+        { "value": "mono", "label": "单色点阵" },
+        { "value": "photo", "label": "原图" }
+      ]
+    },
+    {
+      "group": "关于页档案",
+      "key": "aboutMilestones",
+      "label": "站点足迹（每行 年份|标题|说明）",
+      "type": "textarea",
+      "default": ""
+    }
+  ]
+}

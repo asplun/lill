@@ -1,0 +1,5 @@
+<script>(function(){var k='matrix-theme',t=null;try{t=localStorage.getItem(k)}catch(e){}var d='{$theme.default_mode|default:'dark'}';if(!t){t=d==='light'?'light':d==='dark'?'dark':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}var r=document.documentElement;r.setAttribute('data-mx-theme',t);r.setAttribute('data-mx-accent','{$theme.accent_color|default:'violet'}');})();</script>
+<style>html[data-mx-theme='dark']{background:#09090b;color:#f4f4f6}html[data-mx-theme='light']{background:#f3f3f6;color:#141418}</style>
+<meta name="theme-color" content="#09090b">
+<meta name="color-scheme" content="dark light">
+{if $theme.custom_css}<style id="mx-custom-css">{$theme.custom_css|raw}</style>{/if}

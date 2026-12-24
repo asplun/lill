@@ -1,0 +1,1 @@
+function u(i,e=0,n){const t=Number.isFinite(i)&&i>0?i:1/0,o=Number.isFinite(e)&&e>0&&e<t?e:0,m=n!==void 0&&Number.isFinite(n)&&n>o?Math.min(n,t):t;return{from:o,to:m}}function c(i,e,n,t){const{from:o,to:m}=u(e,n,t),s=Number.isFinite(i)?Math.max(0,i):0;return Number.isFinite(m)?o+s%(m-o):o+s}export{c as l,u as v};

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN" data-mx-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>主题设置 · Matrix 点阵</title>
+  <script>(function(){var t='dark';try{t=localStorage.getItem('matrix-theme')||'dark';}catch(e){}document.documentElement.setAttribute('data-mx-theme',t==='light'?'light':'dark');})();</script>
+  <link rel="stylesheet" href="/themes/matrix/settings.css?v=1.7.0">
+</head>
+<body>
+  <div class="mx-set-shell">
+    <header class="mx-set-top">
+      <div class="mx-set-brand">
+        <span class="mx-set-led-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <div class="mx-set-brand__meta">
+          <strong>MATRIX · 主题工作台</strong>
+          <span id="set-version" class="mx-mono">正在连接…</span>
+        </div>
+      </div>
+      <div class="mx-set-actions">
+        <button type="button" class="mx-btn mx-btn--ghost" id="set-theme-toggle" title="切换工作台明暗">明暗</button>
+        <a class="mx-btn mx-btn--ghost" href="/" target="_blank" rel="noopener">站点 ↗</a>
+        <a class="mx-btn mx-btn--ghost" href="/admin/">后台</a>
+        <button type="button" class="mx-btn mx-btn--ghost" id="set-export">导出</button>
+        <label class="mx-btn mx-btn--ghost">导入<input type="file" id="set-import" accept="application/json" hidden></label>
+        <button type="button" class="mx-btn mx-btn--ghost" id="set-reset">默认</button>
+        <button type="button" class="mx-btn mx-btn--primary" id="set-save">保存设置</button>
+      </div>
+    </header>
+
+    <div class="mx-set-layout">
+      <aside class="mx-set-nav">
+        <nav id="set-nav" aria-label="主题设置分组"></nav>
+        <div class="mx-set-nav__foot">
+          <div class="mx-set-nav__foot-row">
+            <span class="mx-led-dot"></span>
+            <strong>matrix · v1.7.0</strong>
+          </div>
+          <span>Ctrl/⌘+S 快速保存，约 2 秒内同步前台。</span>
+        </div>
+      </aside>
+      <main class="mx-set-main" id="set-main">
+        <div class="mx-loading" id="set-loading">正在读取 Matrix 主题配置…</div>
+      </main>
+    </div>
+
+    <div class="mx-qr-modal" id="set-qr-modal" hidden>
+      <div class="mx-qr-modal__backdrop" data-qr-close></div>
+      <div class="mx-qr-modal__dialog" role="dialog" aria-modal="true" aria-label="扫码登录音乐平台">
+        <header class="mx-qr-modal__head">
+          <div>
+            <h3>音乐平台扫码登录</h3>
+            <p>使用手机 App 扫码，登录 Cookie 仅存于服务端，不回显浏览器。</p>
+          </div>
+          <button type="button" class="mx-qr-modal__x" data-qr-close aria-label="关闭">&times;</button>
+        </header>
+        <div class="mx-qr-tabs" role="tablist" aria-label="选择音乐平台">
+          <button type="button" class="mx-qr-tab is-active" data-qr-platform="netease"><span>网易云</span><i class="mx-qr-dot"></i></button>
+          <button type="button" class="mx-qr-tab" data-qr-platform="tencent"><span>QQ 音乐</span><i class="mx-qr-dot"></i></button>
+          <button type="button" class="mx-qr-tab" data-qr-platform="kugou"><span>酷狗</span><i class="mx-qr-dot"></i></button>
+          <button type="button" class="mx-qr-tab" data-qr-platform="qishui"><span>汽水</span><i class="mx-qr-dot"></i></button>
+        </div>
+        <div class="mx-qr-edition" id="set-qr-edition" hidden>
+          <button type="button" class="is-active" data-qr-edition="lite">酷狗概念版 (lite)</button>
+          <button type="button" data-qr-edition="standard">酷狗正版 (standard)</button>
+        </div>
+        <div class="mx-qr-panel">
+          <div class="mx-qr-stage">
+            <div class="mx-qr-placeholder" id="set-qr-placeholder"><span class="mx-qr-spinner"></span><span>正在生成二维码…</span></div>
+            <img id="set-qr-image" alt="登录二维码" hidden>
+            <div class="mx-qr-overlay" id="set-qr-overlay" hidden></div>
+          </div>
+          <p class="mx-qr-instruction" id="set-qr-instruction">请使用手机 App 扫码</p>
+          <p class="mx-qr-status" id="set-qr-status">正在初始化…</p>
+          <p class="mx-qr-hint" id="set-qr-hint"></p>
+          <button type="button" class="mx-btn mx-btn--tiny" id="set-qr-refresh" style="margin-top:8px;">刷新二维码</button>
+        </div>
+        <div class="mx-qr-verify" id="set-qr-verify" hidden>
+          <div class="mx-qr-verify__head"><span>汽水安全验证</span><button type="button" id="set-qr-verify-close">关闭验证窗口</button></div>
+          <iframe id="set-qr-verify-frame" title="汽水安全验证" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads"></iframe>
+        </div>
+        <footer class="mx-qr-modal__foot"><button type="button" class="mx-btn mx-btn--ghost" data-qr-close>关闭</button></footer>
+      </div>
+    </div>
+
+    <div class="mx-toast" id="set-toast" role="status" aria-live="polite"></div>
+  </div>
+  <script src="/themes/matrix/settings.js?v=1.7.0"></script>
+</body>
+</html>

@@ -17,6 +17,8 @@ pub struct Claims {
     pub csrf: String,
     pub iat: i64,
     pub exp: i64,
+    #[serde(default)]
+    pub ver: i64,
 }
 
 pub fn hash_password(password: &str) -> String {
@@ -62,6 +64,11 @@ pub fn now_ms() -> i64 {
         .unwrap_or(0)
 }
 
+pub fn internal_token(secret: &str) -> String {
+    use sha2::{Digest, Sha256};
+    hex::encode(Sha256::digest(format!("lill-internal:{}", secret).as_bytes()))
+}
+
 pub fn generate_csrf() -> String {
     let mut bytes = [0u8; 32];
     rand::rng().fill_bytes(&mut bytes);
@@ -74,6 +81,7 @@ pub fn sign_jwt(
     username: &str,
     role: &str,
     csrf: &str,
+    token_version: i64,
     ttl_ms: i64,
 ) -> String {
     let header = URL_SAFE_NO_PAD.encode(br#"{"alg":"HS256","typ":"JWT"}"#);
@@ -85,6 +93,7 @@ pub fn sign_jwt(
         csrf: csrf.to_string(),
         iat: now,
         exp: now + ttl_ms,
+        ver: token_version,
     };
     let payload = URL_SAFE_NO_PAD.encode(serde_json::to_vec(&claims).unwrap_or_default());
     let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).expect("hmac");
@@ -137,7 +146,7 @@ mod tests {
     fn jwt_roundtrip_and_csrf() {
         let secret = "test-secret";
         let csrf = generate_csrf();
-        let token = sign_jwt(secret, "user-1", "alice", "admin", &csrf, 60_000);
+        let token = sign_jwt(secret, "user-1", "alice", "admin", &csrf, 0, 60_000);
         let claims = verify_jwt(secret, &token).expect("valid jwt");
         assert_eq!(claims.id, "user-1");
         assert_eq!(claims.role, "admin");

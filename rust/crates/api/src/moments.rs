@@ -1,10 +1,11 @@
 use crate::helpers::{
-    as_str, err, ok, ok_status, optional_auth, parse_body, require_auth, require_role,
+    as_str, attach_cookie, client_ip, err, note_failure, ok, ok_status, optional_auth, parse_body,
+    rate_limited, require_auth, require_role, resolve_voter,
 };
 use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::response::Json;
+use axum::response::{IntoResponse, Json, Response};
 use lill_core::db::AppCtx;
 use lill_core::service;
 use lill_core::util::{sql_now, uid};
@@ -26,7 +27,12 @@ pub async fn list_moments(State(ctx): State<AppCtx>, Query(query): QueryMap) -> 
     let page_size = q(&query, "pageSize")
         .and_then(|v| v.parse::<i64>().ok())
         .unwrap_or(20);
-    let (items, meta) = service::public_moments(&conn, page, page_size);
+    let cat = q(&query, "cat").map(str::trim).filter(|s| !s.is_empty());
+    let (items, meta) = if let Some(cat) = cat {
+        service::public_moments_filtered(&conn, page, page_size, Some(cat))
+    } else {
+        service::public_moments(&conn, page, page_size)
+    };
     ok(json!({"items": items, "meta": meta}))
 }
 
@@ -60,6 +66,17 @@ pub async fn create_moment(
     let mood = as_str(body.get("mood"))
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty());
+    let cat = as_str(body.get("cat"))
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    if cat
+        .as_ref()
+        .map(|s| s.chars().count() > 80)
+        .unwrap_or(false)
+    {
+        return Err(err(400, "分类标识不能超过80字符"));
+    }
+    let cat_val = cat.clone().unwrap_or_default();
     let mut images: Vec<String> = Vec::new();
     if let Some(arr) = body.get("images").and_then(|v| v.as_array()) {
         for item in arr {
@@ -97,14 +114,14 @@ pub async fn create_moment(
     let id = uid();
     let now = sql_now();
     conn.execute(
-        "INSERT INTO moments (id, content, images, location, mood, visibility, status, author_id, likes, created_at, updated_at) VALUES (?1,?2,?3,?4,?5,'public','published',?6,0,?7,?7)",
-        params![id, content, serde_json::to_string(&images).unwrap_or_else(|_| "[]".into()), location, mood, claims.id, now],
+        "INSERT INTO moments (id, content, images, location, mood, cat, visibility, status, author_id, likes, created_at, updated_at) VALUES (?1,?2,?3,?4,?5,?6,'public','published',?7,0,?8,?8)",
+        params![id, content, serde_json::to_string(&images).unwrap_or_else(|_| "[]".into()), location, mood, cat_val, claims.id, now],
     ).map_err(|e| err(500, e.to_string()))?;
     drop(conn);
     ctx.bump_render_version();
     Ok(ok_status(
         json!({
-            "id": id, "content": content, "images": images, "location": location, "mood": mood,
+            "id": id, "content": content, "images": images, "location": location, "mood": mood, "cat": cat,
             "author_id": claims.id, "author": author, "likes": 0, "comment_count": 0, "created_at": now, "updated_at": now,
         }),
         StatusCode::CREATED,
@@ -142,12 +159,20 @@ pub async fn delete_moment(
 pub async fn like_moment(
     State(ctx): State<AppCtx>,
     Path(id): Path<String>,
+    headers: HeaderMap,
     body: Bytes,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+) -> Result<Response, (StatusCode, Json<Value>)> {
+    let rate_key = format!("like:{}", client_ip(&headers));
+    let window = std::time::Duration::from_secs(300);
+    if rate_limited(&rate_key, 120, window) {
+        return Err(err(429, "操作过于频繁，请稍后再试"));
+    }
+    note_failure(&rate_key, window);
     let body = parse_body(&body).unwrap_or(json!({}));
     let unlike = as_str(body.get("action")).as_deref() == Some("unlike");
+    let (voter, cookie) = resolve_voter(&ctx, &headers);
     let conn = ctx.conn();
-    let likes: Option<i64> = conn
+    let exists: Option<i64> = conn
         .query_row(
             "SELECT likes FROM moments WHERE id=?1 AND status='published' AND visibility='public'",
             [&id],
@@ -156,21 +181,43 @@ pub async fn like_moment(
         .optional()
         .ok()
         .flatten();
-    let Some(likes) = likes else {
+    if exists.is_none() {
         return Err(err(404, "说说不存在"));
-    };
-    let next = if unlike {
-        (likes - 1).max(0)
+    }
+    let changed = if unlike {
+        conn.execute(
+            "DELETE FROM likes WHERE target_type='moment' AND target_id=?1 AND voter_key=?2",
+            params![id, voter],
+        )
+        .unwrap_or(0)
     } else {
-        likes + 1
+        conn.execute(
+            "INSERT OR IGNORE INTO likes (target_type,target_id,voter_key) VALUES ('moment',?1,?2)",
+            params![id, voter],
+        )
+        .unwrap_or(0)
     };
-    conn.execute(
-        "UPDATE moments SET likes=?1, updated_at=?2 WHERE id=?3",
-        params![next, sql_now(), id],
-    )
-    .ok();
-    Ok(ok(
-        json!({"id": id, "likes": next, "action": if unlike {"unlike"} else {"like"}}),
+    if changed > 0 {
+        let delta = if unlike { -1 } else { 1 };
+        let _ = conn.execute(
+            "UPDATE moments SET likes=MAX(COALESCE(likes,0)+?1,0), updated_at=?2 WHERE id=?3",
+            params![delta, sql_now(), id],
+        );
+    }
+    let likes: i64 = conn
+        .query_row("SELECT likes FROM moments WHERE id=?1", [&id], |r| r.get(0))
+        .unwrap_or(0);
+    let liked = conn
+        .query_row(
+            "SELECT COUNT(*) FROM likes WHERE target_type='moment' AND target_id=?1 AND voter_key=?2",
+            params![id, voter],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap_or(0)
+        > 0;
+    Ok(attach_cookie(
+        ok(json!({"id": id, "likes": likes, "liked": liked, "action": if unlike {"unlike"} else {"like"}})).into_response(),
+        cookie,
     ))
 }
 
@@ -219,11 +266,12 @@ pub async fn create_moment_comment(
     if content.is_empty() {
         return Err(err(400, "评论内容不能为空"));
     }
-    if content.chars().count() > 2000 {
-        return Err(err(400, "评论内容不能超过2000字符"));
-    }
     let user = optional_auth(&ctx, &headers);
     let conn = ctx.conn();
+    let max_len = service::comment_max_length(&conn);
+    if content.chars().count() > max_len {
+        return Err(err(400, format!("评论内容不能超过{}字符", max_len)));
+    }
     let exists: Option<String> = conn
         .query_row(
             "SELECT id FROM moments WHERE id=?1 AND status='published' AND visibility='public'",

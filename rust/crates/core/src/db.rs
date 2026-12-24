@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, email TEXT UNIQUE NOT NULL,
   password TEXT NOT NULL, nickname TEXT, avatar TEXT, bio TEXT,
   role TEXT DEFAULT 'subscriber', status TEXT DEFAULT 'active',
+  token_version INTEGER NOT NULL DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS posts (
@@ -86,10 +87,22 @@ CREATE TABLE IF NOT EXISTS plugins (
   version TEXT DEFAULT '1.0.0', description TEXT, active INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS likes (
+  target_type TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  voter_key TEXT NOT NULL,
+  created_at TEXT DEFAULT (datetime('now')),
+  PRIMARY KEY (target_type, target_id, voter_key)
+);
+CREATE INDEX IF NOT EXISTS idx_likes_target ON likes(target_type, target_id);
 CREATE TABLE IF NOT EXISTS moments (
-  id TEXT PRIMARY KEY, content TEXT NOT NULL, images TEXT DEFAULT '[]', location TEXT, mood TEXT,
+  id TEXT PRIMARY KEY, content TEXT NOT NULL, images TEXT DEFAULT '[]', location TEXT, mood TEXT, cat TEXT DEFAULT '',
   visibility TEXT DEFAULT 'public', status TEXT DEFAULT 'published', author_id TEXT,
   likes INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS moment_categories (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL,
+  sort_order INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_moments_created_at ON moments(created_at);
 CREATE TABLE IF NOT EXISTS moment_comments (
@@ -159,11 +172,18 @@ impl AppCtx {
                 }
             }
         };
+        ensure_col(
+            &conn,
+            "users",
+            "token_version",
+            "token_version INTEGER NOT NULL DEFAULT 0",
+        );
         ensure_col(&conn, "posts", "template", "template TEXT DEFAULT ''");
         ensure_col(&conn, "posts", "parent_id", "parent_id TEXT");
         ensure_col(&conn, "posts", "likes", "likes INTEGER DEFAULT 0");
         ensure_col(&conn, "comments", "likes", "likes INTEGER DEFAULT 0");
         ensure_col(&conn, "comments", "author_qq", "author_qq TEXT");
+        ensure_col(&conn, "moments", "cat", "cat TEXT DEFAULT ''");
         ensure_col(
             &conn,
             "widgets",
@@ -175,14 +195,18 @@ impl AppCtx {
         let defaults = [
             ("site_name", "lill 博客"),
             ("site_description", "一个轻量可扩展的博客系统"),
+            ("site_keywords", ""),
             ("site_url", ""),
             ("posts_per_page", "10"),
             ("posts_order", "date"),
             ("excerpt_length", "200"),
             ("excerpt_type", "text"),
+            ("feed_items", "20"),
             ("allow_register", "false"),
             ("comment_moderation", "true"),
             ("comments_disabled", "false"),
+            ("comment_order", "desc"),
+            ("comment_max_length", "2000"),
             ("comments_per_page", "20"),
             ("comment_display", "threaded"),
             ("active_theme", "default"),

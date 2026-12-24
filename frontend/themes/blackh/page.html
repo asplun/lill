@@ -1,0 +1,21 @@
+{include header}
+<script>document.body.classList.add('bh-inner');</script>
+<main id="main" class="paper-main">
+  <article class="post-article page-article">
+    <header class="article-head article-head--plain">
+      <div class="article-head__copy">
+        <p class="article-meta">
+          <time datetime="{$post.published_at}">{$post.published_at|date:'Y.m.d'}</time>
+        </p>
+        <h1 class="article-title">{$post.title}</h1>
+      </div>
+    </header>
+
+    <div class="article-body">
+      {if $post.html_content}{$post.html_content|raw}{else}{$post.excerpt}{/if}
+    </div>
+
+    {include comments}
+  </article>
+</main>
+{include footer}

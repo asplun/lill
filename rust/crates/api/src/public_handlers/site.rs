@@ -1,6 +1,10 @@
 use super::*;
 
-pub async fn site_bootstrap(State(ctx): State<AppCtx>, Query(query): QueryMap) -> Response {
+pub async fn site_bootstrap(
+    State(ctx): State<AppCtx>,
+    Query(query): QueryMap,
+    headers: HeaderMap,
+) -> Response {
     let conn = ctx.conn();
     let page = q(&query, "page")
         .and_then(|v| v.parse::<i64>().ok())
@@ -16,8 +20,10 @@ pub async fn site_bootstrap(State(ctx): State<AppCtx>, Query(query): QueryMap) -
             page,
             q: q(&query, "q").unwrap_or(""),
             month: q(&query, "month").unwrap_or(""),
+            cat: q(&query, "cat").unwrap_or(""),
             comment_page,
             comment_sort: q(&query, "commentSort"),
+            cookie: header(&headers, "cookie"),
         },
     );
     if data.get("error").is_some() && q(&query, "path").is_none() {
@@ -39,7 +45,19 @@ pub async fn site_routes(State(ctx): State<AppCtx>) -> Json<Value> {
 
 pub async fn site_snapshot(
     State(ctx): State<AppCtx>,
+    headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let expected = internal_token(&ctx.cfg.jwt_secret);
+    let provided = header(&headers, "x-lill-internal").unwrap_or("");
+    if provided.len() != expected.len()
+        || provided
+            .bytes()
+            .zip(expected.bytes())
+            .fold(0u8, |acc, (a, b)| acc | (a ^ b))
+            != 0
+    {
+        return Err(err(401, "未授权访问"));
+    }
     let version = ctx.render_version();
     let conn = ctx.conn();
     let (theme_id, paths) = service::list_publish_paths(&ctx, &conn);

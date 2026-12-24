@@ -6,7 +6,7 @@ use axum::body::{Body, to_bytes};
 use axum::extract::State;
 use axum::http::{HeaderMap, Method, Request, StatusCode};
 use axum::response::Response;
-use document::{render_document, render_error_page};
+use document::{render_document, render_error_page, render_pjax_payload};
 use lill_core::config::Config;
 use reqwest::header::{HeaderName, HeaderValue};
 use serde_json::{Map, Value};
@@ -81,7 +81,8 @@ fn file_response(path: &Path, cache_control: &str) -> Option<Response> {
     let mut builder = Response::builder()
         .status(200)
         .header("content-type", ctype)
-        .header("cache-control", cache_control);
+        .header("cache-control", cache_control)
+        .header("x-content-type-options", "nosniff");
     if path
         .extension()
         .and_then(|e| e.to_str())
@@ -96,6 +97,30 @@ fn file_response(path: &Path, cache_control: &str) -> Option<Response> {
         builder = builder.header("cache-control", "public, max-age=31536000, immutable");
     }
     builder.body(Body::from(data)).ok()
+}
+
+fn uploads_response(path: &Path, cache_control: &str) -> Option<Response> {
+    let inline_safe = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| {
+            matches!(
+                e.to_ascii_lowercase().as_str(),
+                "jpg" | "jpeg" | "png" | "gif" | "webp" | "avif" | "bmp" | "ico" | "pdf" | "mp3"
+                    | "mp4" | "webm" | "ogg" | "wav" | "m4a" | "woff" | "woff2" | "ttf" | "otf"
+            )
+        })
+        .unwrap_or(false);
+    let resp = file_response(path, cache_control)?;
+    if inline_safe {
+        return Some(resp);
+    }
+    let mut resp = resp;
+    resp.headers_mut().insert(
+        axum::http::header::CONTENT_DISPOSITION,
+        HeaderValue::from_static("attachment"),
+    );
+    Some(resp)
 }
 
 fn resolve_frontend_file(frontend_dir: &Path, path: &str) -> Option<PathBuf> {
@@ -150,7 +175,7 @@ fn serve_static(state: &WebState, path: &str) -> Option<Response> {
         && let Some(full) = safe_join(&state.cfg.upload_dir, rest)
         && full.is_file()
     {
-        return file_response(&full, "public, max-age=31536000, immutable");
+        return uploads_response(&full, "public, max-age=31536000, immutable");
     }
     let is_static_prefix = path == "/api.js"
         || path == "/theme.js"
@@ -212,6 +237,8 @@ async fn proxy_api(
         "x-csrf-token",
         "user-agent",
         "accept",
+        "range",
+        "if-range",
         "x-real-ip",
         "x-forwarded-for",
         "referer",
@@ -234,6 +261,14 @@ async fn proxy_api(
                 "etag",
                 "location",
                 "set-cookie",
+                "accept-ranges",
+                "content-range",
+                "content-length",
+                "last-modified",
+                "content-disposition",
+                "access-control-allow-origin",
+                "access-control-expose-headers",
+                "x-content-type-options",
             ] {
                 if let Some(v) = resp.headers().get(key)
                     && let (Ok(name), Ok(val)) = (
@@ -244,10 +279,13 @@ async fn proxy_api(
                     out_headers.append(name, val);
                 }
             }
-            let bytes = resp.bytes().await.unwrap_or_default();
-            let mut resp = Response::new(Body::from(bytes));
+            let mut resp = Response::new(Body::from_stream(resp.bytes_stream()));
             *resp.status_mut() = status;
             *resp.headers_mut() = out_headers;
+            resp.headers_mut().insert(
+                "x-content-type-options",
+                HeaderValue::from_static("nosniff"),
+            );
             resp
         }
         Err(e) => Response::builder()
@@ -286,7 +324,14 @@ fn build_scope(boot: &Value) -> Map<String, Value> {
     scope
 }
 
-fn render_boot(state: &WebState, boot: &Value, scope: &Map<String, Value>) -> (String, bool) {
+struct RenderedBoot {
+    doc: String,
+    ssr: bool,
+    html: Option<String>,
+    head: Option<String>,
+}
+
+fn render_boot_parts(state: &WebState, boot: &Value, scope: &Map<String, Value>) -> RenderedBoot {
     let theme_id = boot
         .get("themeId")
         .and_then(|v| v.as_str())
@@ -314,11 +359,26 @@ fn render_boot(state: &WebState, boot: &Value, scope: &Map<String, Value>) -> (S
                 head.as_deref(),
                 true,
             );
-            return (doc, true);
+            return RenderedBoot {
+                doc,
+                ssr: true,
+                html: Some(html),
+                head,
+            };
         }
     }
     let doc = render_document(boot, &Value::Object(scope.clone()), None, None, false);
-    (doc, false)
+    RenderedBoot {
+        doc,
+        ssr: false,
+        html: None,
+        head: None,
+    }
+}
+
+fn render_boot(state: &WebState, boot: &Value, scope: &Map<String, Value>) -> (String, bool) {
+    let parts = render_boot_parts(state, boot, scope);
+    (parts.doc, parts.ssr)
 }
 
 async fn fetch_bootstrap(
@@ -340,6 +400,7 @@ async fn fetch_bootstrap(
         "commentSort",
         "album",
         "layout",
+        "cat",
     ];
     let query_pairs: Vec<(String, String)> = if query.is_empty() {
         Vec::new()
@@ -429,11 +490,35 @@ fn read_published(state: &WebState, path: &str) -> Option<Vec<u8>> {
     fs::read(file).ok()
 }
 
+fn publish_pjax_rel_path(path: &str) -> Option<PathBuf> {
+    let rel = publish_rel_path(path)?;
+    let text = rel.to_string_lossy();
+    let base = text.strip_suffix(".html").unwrap_or(&text);
+    Some(PathBuf::from(format!("{}.pjax.json", base)))
+}
+
+fn read_published_pjax(state: &WebState, path: &str) -> Option<Vec<u8>> {
+    let version = fs::read_to_string(state.cfg.published_dir().join("current"))
+        .ok()?
+        .trim()
+        .to_string();
+    if version.is_empty() || version != read_version(&state.cfg) {
+        return None;
+    }
+    let rel = publish_pjax_rel_path(path)?;
+    let file = state.cfg.published_dir().join(&version).join(rel);
+    fs::read(file).ok()
+}
+
 async fn fetch_api_json(state: &WebState, path: &str) -> Result<Value, String> {
     let url = format!("{}{}", state.cfg.api_origin.trim_end_matches('/'), path);
     let resp = state
         .client
         .get(url)
+        .header(
+            "x-lill-internal",
+            lill_core::auth::internal_token(&state.cfg.jwt_secret),
+        )
         .timeout(Duration::from_secs(120))
         .send()
         .await
@@ -489,7 +574,7 @@ async fn publish_version(state: &WebState, version: &str) -> Result<(), String> 
     let mut count = 0usize;
     for (route, boot) in routes {
         let scope = build_scope(&boot);
-        let (html, _ssr) = render_boot(state, &boot, &scope);
+        let parts = render_boot_parts(state, &boot, &scope);
         let Some(rel) = publish_rel_path(&route) else {
             continue;
         };
@@ -497,7 +582,28 @@ async fn publish_version(state: &WebState, version: &str) -> Result<(), String> 
         if let Some(parent) = out_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        fs::write(&out_path, html.as_bytes()).map_err(|e| e.to_string())?;
+        fs::write(&out_path, parts.doc.as_bytes()).map_err(|e| e.to_string())?;
+        if let Some(pjax_rel) = publish_pjax_rel_path(&route) {
+            let mut payload = render_pjax_payload(
+                &boot,
+                &scope,
+                parts.html.as_deref(),
+                parts.head.as_deref(),
+                parts.ssr,
+            );
+            if let Some(obj) = payload.as_object_mut() {
+                obj.insert("status".into(), serde_json::json!(200));
+                obj.insert("version".into(), serde_json::json!(version));
+                obj.insert("url".into(), serde_json::json!(route));
+            }
+            if let Ok(json) = serde_json::to_string(&payload) {
+                let pjax_path = tmp.join(&pjax_rel);
+                if let Some(parent) = pjax_path.parent() {
+                    let _ = fs::create_dir_all(parent);
+                }
+                let _ = fs::write(&pjax_path, json.as_bytes());
+            }
+        }
         count += 1;
     }
     if final_dir.exists() {
@@ -509,6 +615,30 @@ async fn publish_version(state: &WebState, version: &str) -> Result<(), String> 
     fs::rename(&pointer_tmp, published_root.join("current")).map_err(|e| e.to_string())?;
     tracing::info!("published v{}: {} routes", version, count);
     Ok(())
+}
+
+fn canonical_cache_uri(uri: &str) -> String {
+    const ALLOWED: &[&str] = &[
+        "page",
+        "q",
+        "month",
+        "commentPage",
+        "commentSort",
+        "album",
+        "layout",
+        "cat",
+    ];
+    let (path, query) = uri.split_once('?').unwrap_or((uri, ""));
+    let mut pairs: Vec<(String, String)> = url::form_urlencoded::parse(query.as_bytes())
+        .into_owned()
+        .filter(|(k, _)| ALLOWED.contains(&k.as_str()))
+        .collect();
+    pairs.sort();
+    let mut serializer = url::form_urlencoded::Serializer::new(String::new());
+    for (k, v) in pairs {
+        serializer.append_pair(&k, &v);
+    }
+    format!("{}?{}", path, serializer.finish())
 }
 
 async fn handle_page(
@@ -523,6 +653,16 @@ async fn handle_page(
     let cacheable = header_str(headers, "authorization").is_none()
         && header_str(headers, "cookie").is_none()
         && !uri.contains("preview");
+    let want_pjax = header_str(headers, "x-pjax")
+        .map(|v| {
+            v.split(',')
+                .any(|part| part.trim() == "1" || part.trim().eq_ignore_ascii_case("true"))
+        })
+        .unwrap_or(false);
+
+    if want_pjax {
+        return handle_pjax(&state, &path, uri, headers, cacheable && !has_query).await;
+    }
 
     if cacheable
         && !has_query
@@ -550,7 +690,7 @@ async fn handle_page(
     }
 
     let version = read_version(&state.cfg);
-    let cache_key = format!("{}\0{}", version, uri);
+    let cache_key = format!("{}\0{}", version, canonical_cache_uri(uri));
     let entry;
 
     if cacheable {
@@ -633,6 +773,161 @@ async fn handle_page(
         .unwrap()
 }
 
+async fn build_pjax_entry(
+    state: &WebState,
+    uri: &str,
+    headers: &HeaderMap,
+) -> Result<CacheEntry, String> {
+    let (status, boot) = fetch_bootstrap(state, uri, headers).await?;
+    let scope = build_scope(&boot);
+    let parts = render_boot_parts(state, &boot, &scope);
+    let mut payload = render_pjax_payload(
+        &boot,
+        &scope,
+        parts.html.as_deref(),
+        parts.head.as_deref(),
+        parts.ssr,
+    );
+    if let Some(obj) = payload.as_object_mut() {
+        obj.insert("status".into(), serde_json::json!(status));
+        obj.insert(
+            "version".into(),
+            serde_json::json!(read_version(&state.cfg)),
+        );
+        obj.insert("url".into(), serde_json::json!(uri));
+    }
+    let json = serde_json::to_string(&payload).map_err(|e| e.to_string())?;
+    let etag = etag_of(&json);
+    Ok(CacheEntry {
+        status,
+        html: json,
+        etag,
+    })
+}
+
+fn pjax_json_response(
+    body: String,
+    status: u16,
+    etag: &str,
+    cache_state: &str,
+    cacheable: bool,
+    if_none_match: Option<&str>,
+) -> Response {
+    if if_none_match == Some(etag) {
+        return Response::builder()
+            .status(304)
+            .header("etag", etag)
+            .header("x-render-cache", cache_state)
+            .header("vary", "X-PJAX, Cookie, Authorization")
+            .body(Body::empty())
+            .unwrap();
+    }
+    Response::builder()
+        .status(StatusCode::from_u16(status).unwrap_or(StatusCode::OK))
+        .header("content-type", "application/json; charset=utf-8")
+        .header(
+            "cache-control",
+            if cacheable {
+                "public, max-age=0, must-revalidate"
+            } else {
+                "private, no-store"
+            },
+        )
+        .header("vary", "X-PJAX, Cookie, Authorization")
+        .header("etag", etag)
+        .header("x-render-cache", cache_state)
+        .header("x-content-type-options", "nosniff")
+        .body(Body::from(body))
+        .unwrap()
+}
+
+async fn handle_pjax(
+    state: &WebState,
+    path: &str,
+    uri: &str,
+    headers: &HeaderMap,
+    allow_static: bool,
+) -> Response {
+    if allow_static && let Some(bytes) = read_published_pjax(state, path) {
+        let body = String::from_utf8_lossy(&bytes).to_string();
+        let etag = etag_of(&body);
+        let if_none = header_str(headers, "if-none-match");
+        let payload_body = if if_none == Some(etag.as_str()) {
+            String::new()
+        } else {
+            body
+        };
+        return pjax_json_response(payload_body, 200, &etag, "STATIC", true, if_none);
+    }
+    let version = read_version(&state.cfg);
+    let dynamic_cacheable = allow_static;
+    let cache_key = format!("pjax\0{}\0{}", version, uri);
+    let entry = if dynamic_cacheable {
+        if let Some(hit) = state
+            .cache
+            .lock()
+            .ok()
+            .and_then(|c| c.get(&cache_key).cloned())
+        {
+            hit
+        } else {
+            match build_pjax_entry(state, uri, headers).await {
+                Ok(e) => {
+                    if let Ok(mut cache) = state.cache.lock() {
+                        if cache.len() > 1000 {
+                            cache.clear();
+                        }
+                        cache.insert(cache_key.clone(), e.clone());
+                    }
+                    e
+                }
+                Err(msg) => {
+                    tracing::warn!("pjax render failed {}: {}", uri, msg);
+                    return Response::builder()
+                        .status(502)
+                        .header("content-type", "application/json; charset=utf-8")
+                        .header("cache-control", "no-store")
+                        .body(Body::from(
+                            serde_json::json!({"code": 1, "message": msg, "data": null})
+                                .to_string(),
+                        ))
+                        .unwrap();
+                }
+            }
+        }
+    } else {
+        match build_pjax_entry(state, uri, headers).await {
+            Ok(e) => e,
+            Err(msg) => {
+                tracing::warn!("pjax render failed {}: {}", uri, msg);
+                return Response::builder()
+                    .status(502)
+                    .header("content-type", "application/json; charset=utf-8")
+                    .header("cache-control", "no-store")
+                    .body(Body::from(
+                        serde_json::json!({"code": 1, "message": msg, "data": null}).to_string(),
+                    ))
+                    .unwrap();
+            }
+        }
+    };
+    let cache_state = if dynamic_cacheable { "MISS" } else { "BYPASS" };
+    let if_none = header_str(headers, "if-none-match");
+    let body = if if_none == Some(entry.etag.as_str()) {
+        String::new()
+    } else {
+        entry.html.clone()
+    };
+    pjax_json_response(
+        body,
+        entry.status,
+        &entry.etag,
+        cache_state,
+        dynamic_cacheable,
+        if_none,
+    )
+}
+
 async fn build_entry(
     state: &WebState,
     uri: &str,
@@ -692,6 +987,35 @@ async fn handle(State(state): State<WebState>, req: Request<Body>) -> Response {
     handle_page(&state, &method, &uri, &headers).await
 }
 
+async fn security_headers(
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    let mut resp = next.run(req).await;
+    let headers = resp.headers_mut();
+    let defaults = [
+        (
+            "x-content-type-options",
+            "nosniff",
+        ),
+        ("x-frame-options", "SAMEORIGIN"),
+        ("referrer-policy", "strict-origin-when-cross-origin"),
+        ("permissions-policy", "camera=(), microphone=(), geolocation=()"),
+        (
+            "content-security-policy",
+            "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+        ),
+    ];
+    for (name, value) in defaults {
+        if !headers.contains_key(name)
+            && let Ok(value) = value.parse()
+        {
+            headers.insert(name, value);
+        }
+    }
+    resp
+}
+
 async fn health(State(state): State<WebState>) -> axum::Json<Value> {
     axum::Json(
         serde_json::json!({"code":0,"message":"ok","data":{"service":"lill-web","version":env!("CARGO_PKG_VERSION"),"api":state.cfg.api_origin}}),
@@ -702,6 +1026,7 @@ fn app(state: WebState) -> Router {
     Router::new()
         .route("/health", axum::routing::get(health))
         .fallback(handle)
+        .layer(axum::middleware::from_fn(security_headers))
         .with_state(state)
 }
 
@@ -717,7 +1042,7 @@ async fn main() -> anyhow::Result<()> {
     let state = WebState {
         cfg: cfg.clone(),
         client: reqwest::Client::builder()
-            .timeout(Duration::from_secs(30))
+            .connect_timeout(Duration::from_secs(10))
             .build()?,
         engine: Arc::new(ThemeEngine::new(cfg.themes_dir.clone())),
         cache: Arc::new(Mutex::new(HashMap::new())),

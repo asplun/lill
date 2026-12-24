@@ -1,0 +1,45 @@
+{include header}
+<script>document.body.classList.add('bh-inner');</script>
+<main id="main" class="paper-main paper-main--wide bh-art-page" data-bh-articles data-initial-cat="">
+  <div class="bh-art-inner">
+    <header class="page-head bh-art-head">
+      <span class="page-head__watermark" aria-hidden="true">ARTICLES</span>
+      <div class="page-head__copy">
+        <h1 class="page-head__title">{$theme.articlesPageTitle|default:'文章'}</h1>
+      </div>
+      <span class="bh-art-count" data-art-total></span>
+    </header>
+
+    <div class="bh-art-controls" role="region" aria-label="文章筛选与排序">
+      <nav class="bh-art-cats" aria-label="按分类筛选" data-art-cats></nav>
+      <div class="bh-art-tools">
+        <label class="bh-art-search">
+          <svg class="bohe-icon" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="9" r="5.2"></circle>
+            <path d="M12.9 12.9 16.4 16.4"></path>
+          </svg>
+          <input type="search" data-art-search placeholder="搜索标题或摘要" autocomplete="off" aria-label="搜索文章">
+          <button type="button" class="bh-art-search__clear" data-art-clear aria-label="清空搜索" hidden>
+            <svg class="bohe-icon" viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5"/></svg>
+          </button>
+        </label>
+        <div class="bh-art-seg" role="radiogroup" aria-label="排序">
+          <button type="button" class="is-active" role="radio" data-art-sort="desc" aria-checked="true">最新</button>
+          <button type="button" role="radio" data-art-sort="asc" aria-checked="false">最早</button>
+        </div>
+        <div class="bh-art-seg" role="radiogroup" aria-label="视图">
+          <button type="button" class="is-active" role="radio" data-art-view="grid" aria-checked="true">卡片</button>
+          <button type="button" role="radio" data-art-view="list" aria-checked="false">列表</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="bh-art-main" aria-label="文章列表">
+      <div class="bh-art-grid" data-art-grid data-view="grid"></div>
+      <p class="bh-art-empty" data-art-empty hidden>暂无匹配文章</p>
+    </section>
+  </div>
+  <script src="/themes/blackh/assets/js/detail.js?v=1.12.0"></script>
+  <script type="module" src="/themes/blackh/pages.js?v=2.4.2"></script>
+</main>
+{include footer}

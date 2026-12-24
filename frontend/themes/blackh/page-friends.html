@@ -1,0 +1,20 @@
+{include header}
+<script>document.body.classList.add('bh-inner');</script>
+<main id="main" class="paper-main paper-main--wide">
+  <header class="page-head">
+    <span class="page-head__watermark" aria-hidden="true">FRIENDS</span>
+    <div class="page-head__copy">
+      <h1 class="page-head__title">{$theme.friendsPageTitle|default:'友链'}</h1>
+    </div>
+  </header>
+
+  <div class="friends-grid" data-bh-friends data-source="{$theme.friendLinks}"></div>
+
+  {if $post.html_content}
+  <div class="article-body friends-prose">{$post.html_content|raw}</div>
+  {/if}
+  {include comments}
+  <script src="/themes/blackh/assets/js/detail.js?v=1.12.0"></script>
+  <script type="module" src="/themes/blackh/pages.js?v=2.4.2"></script>
+</main>
+{include footer}
